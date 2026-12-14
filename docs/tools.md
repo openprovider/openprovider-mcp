@@ -4,27 +4,35 @@
 <!-- Regenerate with: npm run docs:tools -->
 
 > **Which deployment this describes.** This reference is generated from the
-> **hosted** multi-tenant catalog at `mcp.openprovider.com`, which exposes 97
-> tools and authenticates with a tenant API key. The **standalone server in this
-> repository exposes 95** of them: `confirm_pending` and
-> `list_pending_confirmations` belong to the hosted approval workflow and have no
-> meaning in a single-tenant build. The "Default mode" column below likewise
-> describes hosted policy behaviour — the standalone server has no policy engine
-> and executes every tool directly.
+> **hosted** multi-tenant catalog at `mcp.openprovider.com`, which exposes 98
+> tools. The **standalone server in this repository exposes 95** of them:
+> `confirm_pending`, `list_pending_confirmations` and
+> `create_openprovider_account` belong to the hosted approval workflow and
+> account onboarding and have no meaning in a single-tenant build. The "Default
+> mode" column and the authentication notes below likewise describe the hosted
+> server. The standalone server has no policy engine, authenticates with your
+> Openprovider reseller credentials, and executes every tool directly.
 
-97 tools, generated from the live `tools/list` catalog. Every tool authenticates with the tenant API key (see [MCP-SERVER.md](MCP-SERVER.md)); there is no per-tool login.
+98 tools, generated from the live `tools/list` catalog. Authentication is established for the MCP connection, by browser sign-in or an API key (see the [setup guide](MCP-SERVER.md)). Tools may impose additional role and authentication requirements; account creation (`create_openprovider_account`) requires a signed-in owner and does not support API keys.
 
 **Default mode** is the out-of-the-box policy for a fresh tenant:
 
-- `allow` — executes immediately
-- `confirm` — returns a confirmation request; an owner/admin must approve before execution (billable/destructive operations)
-- `deny` — blocked until an owner adds a policy rule for it
+- `allow` — executes immediately, with no approval step. Some `allow` tools change live data, for example `create_dns_zone` and `update_customer`
+- `confirm` — returns a confirmation request that must be approved before execution, by a signed-in user with an approver role (owner/admin by default) or by any of the tenant's API keys. Either way the approving credential needs write access (`mcp:write`). Billable operations and deletions default to this mode
+- `deny` — the call is refused with `policy_denied`. A tool is denied when its rule is `"deny"` or when no rule matches it
 
-Owners can override any mode per tenant from the dashboard **Policy** page.
+Owners can override the mode of any tool except the control-plane tools listed below, per tenant from the dashboard **Policy** page. An exact tool name beats a wildcard, so this rule set allows every `get_*` tool except `get_domain_authcode`:
+
+```json
+"tools": { "get_*": "allow", "get_domain_authcode": "deny" }
+```
+
+The control-plane tools `confirm_pending`, `list_pending_confirmations` and `create_openprovider_account` bypass the policy and cannot be denied.
 
 ## Contents
 
 - [Confirmations (control plane)](#confirmations-control-plane) (2)
+- [Account](#account) (1)
 - [DNS & Nameservers](#dns--nameservers) (21)
 - [TLD Catalog & Pricing](#tld-catalog--pricing) (3)
 - [Tags](#tags) (3)
@@ -85,6 +93,96 @@ Approve and execute a previously proposed confirmation by id.
 }
 ```
 
+## Account
+
+| Tool | Default mode | Description |
+|---|---|---|
+| [`create_openprovider_account`](#create_openprovider_account) | allow (signed-in owner only, API keys rejected — policy bypass) | Create a new Openprovider account and connect it to this MCP tenant. Use this when the user says they have no Openprovider account, or when another tool reports that no Openprovider account is connected (openprovider_not_connected). Before calling, ask the user for the email and password they want for the new account (the email becomes their Openprovider username; the password must be at least 12 characters) and their first and last name; optionally ask for company name, country (2-letter code) and currency (3-letter code). Never invent, guess, or reuse values from elsewhere in the conversation: only pass what the user gave for this account. Owner only; requires a signed-in user, not an API key. Fails if an Openprovider account is already connected; to connect an existing account, the user uses the dashboard Openprovider page instead. |
+
+### create_openprovider_account
+
+Create a new Openprovider account and connect it to this MCP tenant. Use this when the user says they have no Openprovider account, or when another tool reports that no Openprovider account is connected (openprovider_not_connected). Before calling, ask the user for the email and password they want for the new account (the email becomes their Openprovider username; the password must be at least 12 characters) and their first and last name; optionally ask for company name, country (2-letter code) and currency (3-letter code). Never invent, guess, or reuse values from elsewhere in the conversation: only pass what the user gave for this account. Owner only; requires a signed-in user, not an API key. Fails if an Openprovider account is already connected; to connect an existing account, the user uses the dashboard Openprovider page instead.
+
+**Default mode:** `allow (signed-in owner only, API keys rejected — policy bypass)`
+
+**Input schema:**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Email for the new Openprovider account; it becomes the Openprovider username"
+    },
+    "password": {
+      "type": "string",
+      "description": "Password the user chose for the new Openprovider account (at least 12 characters)"
+    },
+    "first_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "last_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "company_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "country": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2,
+      "description": "ISO 3166-1 alpha-2 country code, e.g. NL"
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "description": "ISO 4217 currency code, e.g. EUR"
+    },
+    "phone": {
+      "type": "object",
+      "properties": {
+        "country_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "area_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subscriber_number": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "country_code",
+        "area_code",
+        "subscriber_number"
+      ],
+      "additionalProperties": false
+    },
+    "is_subscribed": {
+      "type": "boolean",
+      "description": "Subscribe to the Openprovider newsletter"
+    }
+  },
+  "required": [
+    "email",
+    "password",
+    "first_name",
+    "last_name"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
+```
+
 ## DNS & Nameservers
 
 | Tool | Default mode | Description |
@@ -99,7 +197,7 @@ Approve and execute a previously proposed confirmation by id.
 | [`list_dns_templates`](#list_dns_templates) | allow | List DNS templates. |
 | [`get_dns_template`](#get_dns_template) | allow | Get a DNS template by id. |
 | [`create_dns_zone`](#create_dns_zone) | allow | Create a DNS zone. |
-| [`update_dns_zone`](#update_dns_zone) | allow | Update a DNS zone (add/remove records). |
+| [`update_dns_zone`](#update_dns_zone) | confirm | Update a DNS zone (add/remove records). |
 | [`create_nameserver`](#create_nameserver) | allow | Register a nameserver. |
 | [`update_nameserver`](#update_nameserver) | allow | Update a nameserver's IPs. |
 | [`create_ns_group`](#create_ns_group) | allow | Create a nameserver group. |
@@ -405,7 +503,7 @@ Create a DNS zone.
 
 Update a DNS zone (add/remove records).
 
-**Default mode:** `allow`
+**Default mode:** `confirm`
 
 **Input schema:**
 
@@ -1204,10 +1302,16 @@ List valid approver emails for a domain.
     "domain": {
       "type": "string",
       "minLength": 1
+    },
+    "product_id": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "SSL product id (from list_ssl_products); required by Openprovider."
     }
   },
   "required": [
-    "domain"
+    "domain",
+    "product_id"
   ],
   "additionalProperties": false,
   "$schema": "http://json-schema.org/draft-07/schema#"
@@ -1296,7 +1400,8 @@ Update an SSL order.
     },
     "signature_hash_algorithm": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Openprovider expects the literal string 'sha2'. Do NOT send OpenSSL-style names such as 'sha256', 'SHA256', 'sha256WithRSAEncryption', 'SHA-2' or '2' — every one of those is rejected upstream with {\"desc\":\"Invalid signature algorithm\",\"code\":1048}."
     },
     "software_id": {
       "type": "string",
@@ -1319,21 +1424,6 @@ Update an SSL order.
     }
   },
   "required": [
-    "approver_email",
-    "autorenew",
-    "csr",
-    "domain_amount",
-    "domain_validation_methods",
-    "enable_dns_automation",
-    "host_names",
-    "organization_handle",
-    "period",
-    "product_id",
-    "signature_hash_algorithm",
-    "software_id",
-    "start_provision",
-    "technical_handle",
-    "wildcard_domain_amount",
     "id"
   ],
   "additionalProperties": false,
@@ -1435,7 +1525,8 @@ Generate a CSR.
     },
     "signature_hash_algorithm": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Openprovider expects the literal string 'sha2'. Do NOT send OpenSSL-style names such as 'sha256', 'SHA256', 'sha256WithRSAEncryption', 'SHA-2' or '2' — every one of those is rejected upstream with {\"desc\":\"Invalid signature algorithm\",\"code\":1048}."
     },
     "state": {
       "type": "string",
@@ -1601,7 +1692,8 @@ Place an SSL order (billable; requires approval).
     },
     "signature_hash_algorithm": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Openprovider expects the literal string 'sha2'. Do NOT send OpenSSL-style names such as 'sha256', 'SHA256', 'sha256WithRSAEncryption', 'SHA-2' or '2' — every one of those is rejected upstream with {\"desc\":\"Invalid signature algorithm\",\"code\":1048}."
     },
     "software_id": {
       "type": "string",
@@ -1752,7 +1844,8 @@ Reissue an SSL order (billable; requires approval).
     },
     "signature_hash_algorithm": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Openprovider expects the literal string 'sha2'. Do NOT send OpenSSL-style names such as 'sha256', 'SHA256', 'sha256WithRSAEncryption', 'SHA-2' or '2' — every one of those is rejected upstream with {\"desc\":\"Invalid signature algorithm\",\"code\":1048}."
     },
     "software_id": {
       "type": "string",
@@ -2271,7 +2364,7 @@ Delete a customer (requires approval).
 |---|---|---|
 | [`list_contacts`](#list_contacts) | allow | List contacts in the tenant's Openprovider account. |
 | [`get_contact`](#get_contact) | allow | Get details for one contact by Openprovider contact id. |
-| [`create_contact`](#create_contact) | allow | Create a new contact (handle) in the tenant’s Openprovider account. |
+| [`create_contact`](#create_contact) | allow | Create a tech or billing contact in the tenant’s Openprovider account (role is required: "tech" or "billing"). Note: contacts are reseller sub-contacts, NOT domain registrants — for a domain owner_handle, create a customer with create_customer instead. |
 | [`update_contact`](#update_contact) | confirm | Update an existing contact by id. |
 | [`delete_contact`](#delete_contact) | confirm | Delete a contact by id (destructive). |
 
@@ -2331,7 +2424,7 @@ Get details for one contact by Openprovider contact id.
 
 ### create_contact
 
-Create a new contact (handle) in the tenant’s Openprovider account.
+Create a tech or billing contact in the tenant’s Openprovider account (role is required: "tech" or "billing"). Note: contacts are reseller sub-contacts, NOT domain registrants — for a domain owner_handle, create a customer with create_customer instead.
 
 **Default mode:** `allow`
 
@@ -2429,9 +2522,20 @@ Create a new contact (handle) in the tenant’s Openprovider account.
       ],
       "additionalProperties": false
     },
+    "username": {
+      "type": "string",
+      "minLength": 1
+    },
     "email": {
       "type": "string",
       "format": "email"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "tech",
+        "billing"
+      ]
     },
     "company_name": {
       "type": "string"
@@ -2445,21 +2549,15 @@ Create a new contact (handle) in the tenant’s Openprovider account.
         "M",
         "F"
       ]
-    },
-    "role": {
-      "type": "string",
-      "enum": [
-        "admin",
-        "tech",
-        "billing",
-        "owner"
-      ]
     }
   },
   "required": [
     "name",
     "phone",
-    "address"
+    "address",
+    "username",
+    "email",
+    "role"
   ],
   "additionalProperties": true,
   "$schema": "http://json-schema.org/draft-07/schema#"
@@ -2570,9 +2668,20 @@ Update an existing contact by id.
       ],
       "additionalProperties": false
     },
+    "username": {
+      "type": "string",
+      "minLength": 1
+    },
     "email": {
       "type": "string",
       "format": "email"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "tech",
+        "billing"
+      ]
     },
     "company_name": {
       "type": "string"
@@ -2585,15 +2694,6 @@ Update an existing contact by id.
       "enum": [
         "M",
         "F"
-      ]
-    },
-    "role": {
-      "type": "string",
-      "enum": [
-        "admin",
-        "tech",
-        "billing",
-        "owner"
       ]
     }
   },
@@ -2643,13 +2743,13 @@ Delete a contact by id (destructive).
 | [`restart_email_verification`](#restart_email_verification) | allow | Restart an email verification flow. |
 | [`get_dmarc`](#get_dmarc) | allow | Get the EasyDmarc subscription for a domain. |
 | [`list_dmarc_subscriptions`](#list_dmarc_subscriptions) | allow | List EasyDmarc subscriptions. |
-| [`create_dmarc`](#create_dmarc) | allow | Create an EasyDmarc subscription for a domain. |
+| [`create_dmarc`](#create_dmarc) | confirm | Create an EasyDmarc subscription for a domain. |
 | [`retry_dmarc`](#retry_dmarc) | allow | Retry an EasyDmarc subscription. |
 | [`dmarc_sso_login`](#dmarc_sso_login) | allow | Get the EasyDmarc SSO login URL. |
 | [`delete_dmarc`](#delete_dmarc) | confirm | Delete an EasyDmarc subscription (requires approval). |
 | [`get_spam_experts_domain`](#get_spam_experts_domain) | allow | Get a SpamExperts domain configuration. |
 | [`spam_experts_login_url`](#spam_experts_login_url) | allow | Generate a SpamExperts dashboard login URL. |
-| [`create_spam_experts_domain`](#create_spam_experts_domain) | allow | Provision a SpamExperts domain. |
+| [`create_spam_experts_domain`](#create_spam_experts_domain) | confirm | Provision a SpamExperts domain. |
 | [`update_spam_experts_domain`](#update_spam_experts_domain) | allow | Update a SpamExperts domain. |
 | [`delete_spam_experts_domain`](#delete_spam_experts_domain) | confirm | Delete a SpamExperts domain (requires approval). |
 
@@ -2684,7 +2784,8 @@ Create an email template.
   "properties": {
     "group": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Openprovider template group identifier (e.g. 'ive'). Must be one of the groups already present in list_email_templates — templates are per-group overrides of Openprovider's own emails, not free-form. An arbitrary value is rejected upstream with {\"code\":1700,\"desc\":\"Error occurred when creating reseller's template data.\"}. Call list_email_templates first and reuse a group value from it."
     },
     "name": {
       "type": "string",
@@ -2768,7 +2869,8 @@ Update an email template.
   "properties": {
     "group": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Openprovider template group identifier (e.g. 'ive'). Must be one of the groups already present in list_email_templates — templates are per-group overrides of Openprovider's own emails, not free-form. An arbitrary value is rejected upstream with {\"code\":1700,\"desc\":\"Error occurred when creating reseller's template data.\"}. Call list_email_templates first and reuse a group value from it."
     },
     "name": {
       "type": "string",
@@ -3013,7 +3115,7 @@ List EasyDmarc subscriptions.
 
 Create an EasyDmarc subscription for a domain.
 
-**Default mode:** `allow`
+**Default mode:** `confirm`
 
 **Input schema:**
 
@@ -3186,7 +3288,7 @@ Generate a SpamExperts dashboard login URL.
 
 Provision a SpamExperts domain.
 
-**Default mode:** `allow`
+**Default mode:** `confirm`
 
 **Input schema:**
 
@@ -3387,7 +3489,7 @@ Delete a SpamExperts domain (requires approval).
 | [`get_plesk_license`](#get_plesk_license) | allow | Get a Plesk license by key id. |
 | [`get_plesk_key`](#get_plesk_key) | allow | Get the Plesk activation key for a license. |
 | [`create_plesk_license`](#create_plesk_license) | confirm | Provision a new Plesk license (billable; requires approval). |
-| [`update_plesk_license`](#update_plesk_license) | allow | Update a Plesk license. |
+| [`update_plesk_license`](#update_plesk_license) | confirm | Update a Plesk license. |
 | [`reset_plesk_hwid`](#reset_plesk_hwid) | allow | Reset the HWID binding of a Plesk license. |
 | [`delete_plesk_license`](#delete_plesk_license) | confirm | Delete a Plesk license (requires approval). |
 
@@ -3554,7 +3656,7 @@ Provision a new Plesk license (billable; requires approval).
 
 Update a Plesk license.
 
-**Default mode:** `allow`
+**Default mode:** `confirm`
 
 **Input schema:**
 
@@ -3602,10 +3704,6 @@ Update a Plesk license.
     }
   },
   "required": [
-    "items",
-    "period",
-    "ip_address_binding",
-    "title",
     "key_id"
   ],
   "additionalProperties": false,
@@ -3675,8 +3773,8 @@ Delete a Plesk license (requires approval).
 | [`check_domain`](#check_domain) | allow | Check whether one or more domains are available for registration with Openprovider, optionally with prices. Batch limit: up to 15 domains per call (Openprovider rejects larger batches with a 500). To check more, split into multiple calls of ≤15 each. |
 | [`list_domains`](#list_domains) | allow | List domains in the tenant's Openprovider account. |
 | [`get_domain`](#get_domain) | allow | Get details for one domain by Openprovider domain id. |
-| [`register_domain`](#register_domain) | confirm | Register a new domain (billable). Requires an existing owner contact handle. |
-| [`update_domain`](#update_domain) | confirm | Update a domain (nameservers, autorenew, DNSSEC, WHOIS privacy). |
+| [`register_domain`](#register_domain) | confirm | Register a new domain (billable). Requires an existing owner contact handle. Admin/tech/billing handles default to the owner handle when not given (many ccTLDs such as .nl require them). Defaults to Openprovider’s nameservers when neither name_servers nor ns_group is given. |
+| [`update_domain`](#update_domain) | confirm | Update a domain: nameservers, autorenew, DNSSEC, WHOIS privacy, and contact handles (owner_handle, admin_handle, tech_handle, billing_handle). Changing owner_handle is how the registrant is changed for gTLDs such as .com, .one or .cloud (trade_domain is for TLDs that require a trade); Openprovider then emails both old and new registrant for ICANN approval and the domain gets a 60-day transfer lock. |
 | [`suggest_domain`](#suggest_domain) | allow | Suggest available domain names for a base name across TLDs. |
 | [`get_domain_authcode`](#get_domain_authcode) | allow | Get the EPP auth/transfer code for a domain. |
 | [`reset_domain_authcode`](#reset_domain_authcode) | allow | Reset/regenerate a domain's EPP auth code. |
@@ -3686,7 +3784,7 @@ Delete a Plesk license (requires approval).
 | [`restart_domain_operation`](#restart_domain_operation) | confirm | Restart the last domain operation (may re-bill; requires approval). |
 | [`renew_domain`](#renew_domain) | confirm | Renew a domain for N years (billable; requires approval). |
 | [`transfer_domain`](#transfer_domain) | confirm | Transfer a domain in (billable; requires approval). |
-| [`trade_domain`](#trade_domain) | confirm | Trade (change owner of) a domain (billable; requires approval). |
+| [`trade_domain`](#trade_domain) | confirm | Trade (change owner of) a domain for TLDs that require a trade (billable; requires approval). gTLDs such as .com, .one, .cloud and .xyz are rejected with code 321: change their registrant with update_domain and a new owner_handle instead. .nl owner changes go through the registry (SIDN). Some TLDs require a renewal period with the trade — pass `period` if the registry rejects the request. |
 | [`restore_domain`](#restore_domain) | confirm | Restore a domain from redemption (billable; requires approval). |
 
 ### check_domain
@@ -3796,7 +3894,7 @@ Get details for one domain by Openprovider domain id.
 
 ### register_domain
 
-Register a new domain (billable). Requires an existing owner contact handle.
+Register a new domain (billable). Requires an existing owner contact handle. Admin/tech/billing handles default to the owner handle when not given (many ccTLDs such as .nl require them). Defaults to Openprovider’s nameservers when neither name_servers nor ns_group is given.
 
 **Default mode:** `confirm`
 
@@ -3894,7 +3992,7 @@ Register a new domain (billable). Requires an existing owner contact handle.
 
 ### update_domain
 
-Update a domain (nameservers, autorenew, DNSSEC, WHOIS privacy).
+Update a domain: nameservers, autorenew, DNSSEC, WHOIS privacy, and contact handles (owner_handle, admin_handle, tech_handle, billing_handle). Changing owner_handle is how the registrant is changed for gTLDs such as .com, .one or .cloud (trade_domain is for TLDs that require a trade); Openprovider then emails both old and new registrant for ICANN approval and the domain gets a 60-day transfer lock.
 
 **Default mode:** `confirm`
 
@@ -3907,6 +4005,22 @@ Update a domain (nameservers, autorenew, DNSSEC, WHOIS privacy).
     "id": {
       "type": "integer",
       "exclusiveMinimum": 0
+    },
+    "owner_handle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "admin_handle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tech_handle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "billing_handle": {
+      "type": "string",
+      "minLength": 1
     },
     "name_servers": {
       "type": "array",
@@ -4342,7 +4456,7 @@ Transfer a domain in (billable; requires approval).
 
 ### trade_domain
 
-Trade (change owner of) a domain (billable; requires approval).
+Trade (change owner of) a domain for TLDs that require a trade (billable; requires approval). gTLDs such as .com, .one, .cloud and .xyz are rejected with code 321: change their registrant with update_domain and a new owner_handle instead. .nl owner changes go through the registry (SIDN). Some TLDs require a renewal period with the trade — pass `period` if the registry rejects the request.
 
 **Default mode:** `confirm`
 
@@ -4389,6 +4503,45 @@ Trade (change owner of) a domain (billable; requires approval).
     },
     "ns_group": {
       "type": "string"
+    },
+    "period": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "autorenew": {
+      "type": "string",
+      "enum": [
+        "on",
+        "off",
+        "default"
+      ]
+    },
+    "name_servers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ip": {
+            "type": "string"
+          },
+          "ip6": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "additional_data": {
+      "type": "object",
+      "additionalProperties": {}
     }
   },
   "required": [

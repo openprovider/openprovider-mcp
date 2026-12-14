@@ -12,7 +12,7 @@ contacts, email and licences in natural language.
 
 ## What you get
 
-**97 tools** across the Openprovider API:
+**95 tools** across the Openprovider API:
 
 | Area | Examples |
 |---|---|
@@ -111,7 +111,7 @@ account while you are exploring.
 - [Hosted endpoint setup guide](docs/MCP-SERVER.md) — for `mcp.openprovider.com`, not this standalone server
 - [Troubleshooting](docs/troubleshooting.md)
 - [Examples](examples/)
-- [Openprovider API documentation](https://docs.openprovider.com)
+- [Openprovider API documentation](https://developer.openprovider.com)
 
 ## Security
 
