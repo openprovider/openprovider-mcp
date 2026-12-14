@@ -142,6 +142,6 @@ DEBUG=true
 
 If you're still having issues after trying the solutions in this guide, you can:
 
-1. Check the [Openprovider API documentation](https://docs.openprovider.com/doc/all)
+1. Check the [Openprovider API documentation](https://developer.openprovider.com)
 2. Contact Openprovider support
 3. Open an issue in the GitHub repository
