@@ -9,7 +9,7 @@ export function createListTagsTool(deps: {
 }) {
   return {
     name: 'list_tags',
-    description: 'List tags.',
+    description: 'List customer tags.',
     inputSchema: NoArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       NoArgs.parse(args);

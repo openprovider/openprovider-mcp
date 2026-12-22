@@ -1,147 +1,62 @@
-# Troubleshooting Guide
+# Troubleshooting
 
-This guide provides solutions to common issues you might encounter when using the Openprovider MCP server.
+For the standalone server in this repository. A failed tool call answers with
+`Error (code): explanation`.
 
-## Authentication Issues
+## The server does not start
 
-### Authentication Failed
+| Message | What to do |
+|---|---|
+| `missing required environment variable(s)` | Set `OPENPROVIDER_USERNAME` and `OPENPROVIDER_PASSWORD` in the `env` block of your MCP client. A `.env` file is not read. |
+| `OPENPROVIDER_BASE_URL must use https` | The address receives your password, so plain http is only accepted for this machine. |
+| `OPENPROVIDER_TOOLSETS does not know ...` | Use the group names from the message. |
+| A syntax error, or `node: not found` | Install Node.js 22 or later. |
 
-**Problem:** You receive an "Authentication error: Authentication/Authorization Failed" message when trying to use the login tool.
+The server writes its messages to stderr. Most MCP clients keep that in a log
+file. Every change and every failed call gets one line with the time, the tool,
+the outcome, the duration and the id of the record. Passwords and all other
+inputs are never logged.
 
-**Possible Causes:**
-1. Incorrect username or password
-2. Account is locked or suspended
-3. IP address is not allowed to access the API
+## Login problems
 
-**Solutions:**
-1. Double-check your username and password
-2. Verify that your Openprovider account is active
-3. Check if your IP address is allowed in the Openprovider control panel
-4. Try logging in to the Openprovider control panel to verify your credentials
+| Code | Meaning | What to do |
+|---|---|---|
+| `openprovider_auth_failed`, `openprovider_invalid_credentials` | Openprovider refused the username or password. | Correct them and restart the server. A refused login is remembered for a minute, so repeated calls cannot lock the account. |
+| `openprovider_2fa_enabled` | The user has two-factor authentication, which the API does not support. | Use a separate API user without it. |
+| `openprovider_api_access_disabled` | The user may not use the API. | Enable API access for the user in the control panel. |
+| `openprovider_ip_blocked` | Your IP address is not allowed. | Check the IP lists of the user in the control panel. |
 
-### Token Expired
+## A change was refused
 
-**Problem:** You receive a "Token expired" or "Invalid token" error when using tools after login.
+| Code | Meaning | What to do |
+|---|---|---|
+| `read_only` | The server runs read-only, which is the default. | Set `OPENPROVIDER_ALLOW_WRITES=true` and restart. |
+| `tool_disabled` | `OPENPROVIDER_TOOLSETS` leaves this tool out. | Add its group. |
+| `validation_failed` | An input is missing, unknown or invalid. Nothing was sent. | Follow the message. |
+| `domain_mismatch` | The id belongs to another domain than the one named. Nothing was changed. | Look up the id with `list_domains` and `full_name`. |
+| `insufficient_balance` | The account balance is too low. | Add funds in the control panel. |
+| `rate_limited` | Too many requests. | Wait at least five minutes. More calls can extend the block. |
 
-**Solutions:**
-1. Call the login tool again to get a new token
-2. Make sure you're using the token from the most recent login call
-3. Check if your session has timed out (tokens typically expire after 30 minutes of inactivity)
+## `outcome_unknown`
 
-## Connection Issues
+After a change was sent, the connection was lost, Openprovider did not answer in
+time, or it answered with an error that does not say whether the change was made. It may have been made. The server never repeats such a request by
+itself, because that could order something twice.
 
-### Cannot Connect to MCP Server
+Look at the account first. For a registration use `list_domains` with
+`full_name`. For a renewal compare `renewal_date` in `get_domain`. Repeat the
+call only when the change is not there.
 
-**Problem:** You cannot connect to the MCP server.
+Registrations, renewals, transfers and SSL orders may take up to 110 seconds.
+If your client gives up earlier, raise its tool timeout.
 
-**Possible Causes:**
-1. The server is not running
-2. The server is running on a different port
-3. Firewall is blocking the connection
+## Too many tools
 
-**Solutions:**
-1. Start the server using `npm start`
-2. Check the server logs for any errors
-3. Verify the port configuration in your .env file
-4. Check your firewall settings
+Some clients limit the number of tools, and every tool costs tokens. Set
+`OPENPROVIDER_TOOLSETS` to the groups you use, for example `domains,dns`.
 
-### Cannot Connect to Openprovider API
+## Getting help
 
-**Problem:** The MCP server cannot connect to the Openprovider API.
-
-**Possible Causes:**
-1. Internet connection issues
-2. Openprovider API is down
-3. API endpoint URL is incorrect
-
-**Solutions:**
-1. Check your internet connection
-2. Verify the Openprovider API status
-3. Check the API endpoint URL in your .env file
-
-## Tool-Specific Issues
-
-### Domain Check Fails
-
-**Problem:** The check_domain tool fails or returns unexpected results.
-
-**Possible Causes:**
-1. Invalid domain format
-2. TLD not supported by Openprovider
-3. API rate limits exceeded
-
-**Solutions:**
-1. Make sure the domain name and extension are valid
-2. Check if the TLD is supported by Openprovider
-3. Reduce the number of domains checked in a single request
-4. Wait a few minutes and try again if you've exceeded rate limits
-
-### Domain Registration Fails
-
-**Problem:** The register_domain tool fails.
-
-**Possible Causes:**
-1. Domain is not available
-2. Missing required parameters
-3. Invalid contact handle
-4. Insufficient funds in your Openprovider account
-
-**Solutions:**
-1. Check domain availability before attempting registration
-2. Ensure all required parameters are provided
-3. Verify that the contact handle exists
-4. Check your Openprovider account balance
-
-## PearAI Agent Integration Issues
-
-### MCP Server Not Recognized
-
-**Problem:** PearAI Agent doesn't recognize the Openprovider MCP server.
-
-**Possible Causes:**
-1. Incorrect configuration in the MCP settings file
-2. Server path is incorrect
-3. Server is not executable
-
-**Solutions:**
-1. Check the MCP settings file for correct configuration
-2. Verify the path to the server.js file
-3. Make sure the server.js file is executable (`chmod +x server.js`)
-4. Restart PearAI Agent after making changes to the MCP settings
-
-### Tool Execution Fails
-
-**Problem:** Tool execution fails when using the MCP server through PearAI Agent.
-
-**Possible Causes:**
-1. Server is not running
-2. Environment variables not set correctly
-3. Tool parameters are incorrect
-
-**Solutions:**
-1. Make sure the server is running
-2. Check the environment variables in the MCP settings file
-3. Verify that the tool parameters match the required schema
-
-## Debugging
-
-If you're still experiencing issues, you can enable debug mode to get more detailed logs:
-
-1. Set the `DEBUG` environment variable to `true` in your .env file or MCP settings
-2. Restart the server
-3. Check the logs for more detailed information
-
-Example .env file with debug mode enabled:
-```
-OPENPROVIDER_USERNAME=your_username
-OPENPROVIDER_PASSWORD=your_password
-DEBUG=true
-```
-
-## Getting Help
-
-If you're still having issues after trying the solutions in this guide, you can:
-
-1. Check the [Openprovider API documentation](https://developer.openprovider.com)
-2. Contact Openprovider support
-3. Open an issue in the GitHub repository
+Report bugs in [the issue tracker](https://github.com/openprovider/openprovider-mcp/issues).
+Leave out passwords, auth codes and customer data. For questions about your
+account or an order, contact Openprovider support.

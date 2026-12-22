@@ -9,7 +9,8 @@ export function createUpdateSpamExpertsDomainTool(deps: {
 }) {
   return {
     name: 'update_spam_experts_domain',
-    description: 'Update a SpamExperts domain.',
+    description:
+      'Update the SpamExperts settings of a domain. Read get_spam_experts_domain first and send its destinations and products back with your change: wrong destinations misroute mail.',
     inputSchema: UpdateSpamExpertsDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdateSpamExpertsDomainArgs.parse(args);

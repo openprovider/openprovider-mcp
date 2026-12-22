@@ -10,7 +10,7 @@ export function createGetCustomerTool(deps: {
 }) {
   return {
     name: 'get_customer',
-    description: 'Get customer details by handle.',
+    description: 'Get one customer by handle.',
     inputSchema: CustomerHandleArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CustomerHandleArg.parse(args);

@@ -9,7 +9,7 @@ export function createGetSslOrderTool(deps: {
 }) {
   return {
     name: 'get_ssl_order',
-    description: 'Get SSL order details by id.',
+    description: 'Get one SSL order, with its certificates.',
     inputSchema: SslOrderIdArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = SslOrderIdArg.parse(args);

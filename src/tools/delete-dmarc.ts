@@ -9,7 +9,8 @@ export function createDeleteDmarcTool(deps: {
 }) {
   return {
     name: 'delete_dmarc',
-    description: 'Delete an EasyDmarc subscription (requires approval).',
+    description:
+      'End an EasyDMARC subscription. Runs immediately: confirm with the user first.',
     inputSchema: EasyDmarcIdArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = EasyDmarcIdArg.parse(args);

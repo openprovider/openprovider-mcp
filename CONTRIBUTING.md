@@ -1,145 +1,49 @@
-# Contributing to Openprovider MCP Server
+# Contributing
 
-Thank you for your interest in contributing to the Openprovider MCP Server! This document provides guidelines and instructions for contributing to this project.
+Open an issue before you start on something large. Report security problems the
+way [SECURITY.md](SECURITY.md) describes, not in an issue.
 
-## Code of Conduct
+## Set up
 
-Please be respectful and considerate of others when contributing to this project. We aim to foster an inclusive and welcoming community.
+You need Node.js 22 or later.
 
-## How to Contribute
-
-There are many ways to contribute to this project:
-
-1. **Reporting Bugs**: If you find a bug, please create an issue with a detailed description of the problem, steps to reproduce it, and your environment details.
-
-2. **Suggesting Enhancements**: If you have ideas for new features or improvements, please create an issue describing your suggestion.
-
-3. **Code Contributions**: If you want to contribute code, please follow the process below.
-
-## Development Process
-
-1. **Fork the Repository**: Start by forking the repository to your GitHub account.
-
-2. **Clone Your Fork**: Clone your fork to your local machine.
-   ```
-   git clone git@github.com:your-username/openprovider-mcp.git
-   cd openprovider-mcp
-   ```
-
-3. **Install Dependencies**: Install the project dependencies.
-   ```
-   npm install
-   ```
-
-4. **Create a Branch**: Create a new branch for your changes.
-   ```
-   git checkout -b feature/your-feature-name
-   ```
-
-5. **Make Your Changes**: Implement your changes, following the coding standards and guidelines.
-
-6. **Test Your Changes**: Make sure your changes work as expected and don't break existing functionality.
-   ```
-   npm test
-   ```
-
-7. **Commit Your Changes**: Commit your changes with a clear and descriptive commit message.
-   ```
-   git commit -m "Add feature: your feature description"
-   ```
-
-8. **Push to Your Fork**: Push your changes to your fork on GitHub.
-   ```
-   git push origin feature/your-feature-name
-   ```
-
-9. **Create a Pull Request**: Create a pull request from your fork to the main repository.
-
-## Coding Standards
-
-Please follow these coding standards when contributing to the project:
-
-1. **TypeScript**: Use TypeScript for all new code.
-2. **Formatting**: Use consistent formatting. We recommend using Prettier.
-3. **Comments**: Add comments to explain complex logic or non-obvious behavior.
-4. **Error Handling**: Properly handle errors and edge cases.
-5. **Testing**: Add tests for new functionality.
-
-## Adding New Tools
-
-If you want to add a new tool to the MCP server, follow these steps:
-
-1. **Define the Tool**: Create a new method in the `MCPServer` class in `src/server.ts`.
-
-2. **Define the Input Schema**: Define the input schema for the tool using JSON Schema.
-
-3. **Implement the Tool**: Implement the tool functionality, making API calls to Openprovider as needed.
-
-4. **Register the Tool**: Register the tool in the `registerTools` method.
-
-5. **Document the Tool**: Add documentation for the tool in `docs/tools.md`.
-
-6. **Test the Tool**: Add tests for the tool.
-
-Example of adding a new tool:
-
-```typescript
-// Define the tool method
-private async renewDomain(args: any): Promise<any> {
-  // Validate the input
-  if (!args.domain_id) {
-    throw new Error('Domain ID is required');
-  }
-
-  // Make the API call
-  const response = await this.makeRequest('POST', '/domains/renew', {
-    id: args.domain_id,
-    period: args.period || 1
-  });
-
-  return response.data;
-}
-
-// Register the tool
-private registerTools(): void {
-  // ... existing tools ...
-
-  // Register the new tool
-  this.tools.set('renew_domain', {
-    handler: this.renewDomain.bind(this),
-    description: 'Renew a domain registration',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        domain_id: {
-          type: 'number',
-          description: 'Domain ID'
-        },
-        period: {
-          type: 'number',
-          description: 'Renewal period in years',
-          default: 1
-        }
-      },
-      required: ['domain_id']
-    }
-  });
-}
+```bash
+npm install     # also builds dist/
+npm test        # type check, build and tests
+npm run demo    # a customer journey against a simulated Openprovider
+npm run bench   # speed, memory and size of the tool list
 ```
 
-## Pull Request Process
+The tests, the demo and the benchmark use a simulated Openprovider in
+`test/support`. They need no account and never call the real API.
 
-1. **Update Documentation**: Update the documentation to reflect your changes.
-2. **Add Tests**: Add tests for your changes if applicable.
-3. **Update the README**: Update the README.md if necessary.
-4. **Create a Pull Request**: Create a pull request with a clear description of your changes.
+## Where things are
 
-## License
+| Path | Contents |
+|---|---|
+| `src/index.ts` | Starting and stopping the process |
+| `src/server.ts` | Configuration, the tool list and running one tool call |
+| `src/tools/` | One file per tool: name, description, input and handler |
+| `src/registry.ts` | The list of all tools |
+| `src/annotations.ts` | Which tools are read-only or destructive |
+| `src/openprovider/types.ts` | The input fields of every tool |
+| `src/openprovider/client.ts` | Requests to Openprovider, including retries and timeouts |
+| `src/openprovider/errors.ts` | What the user reads for each Openprovider error code |
 
-By contributing to this project, you agree that your contributions will be licensed under the project's license.
+## Add or change a tool
 
-## Questions?
+1. Take the endpoint and its fields from the
+   [Openprovider API documentation](https://developer.openprovider.com).
+2. Add the input to `types.ts`, the request to `client.ts` and a file in `tools/`.
+3. Add the tool to `registry.ts` and `annotations.ts`. When in doubt, mark it as
+   not read-only and as destructive.
+4. Add its endpoint to `test/tools.test.mjs`.
+5. Run `npm run docs:tools` and `npm test`.
 
-If you have any questions or need help, please create an issue or contact the project maintainers.
+Two rules protect the people who use this server:
 
-Thank you for contributing to the Openprovider MCP Server!
+- A request that can order or change something is never repeated after a timeout
+  or a lost connection.
+- Passwords, auth codes and customer data never go to the log.
+
+Contributions are licensed under the [MIT license](LICENSE).

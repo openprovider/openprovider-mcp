@@ -9,7 +9,7 @@ export function createDecodeCsrTool(deps: {
 }) {
   return {
     name: 'decode_csr',
-    description: 'Decode a CSR.',
+    description: 'Decode a CSR. Send only the certificate request, never a private key.',
     inputSchema: DecodeCsrArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = DecodeCsrArgs.parse(args);

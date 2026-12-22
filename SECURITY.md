@@ -25,10 +25,9 @@ disclosure.
 
 In scope — this repository, the Openprovider MCP server:
 
-- authentication and authorization of MCP clients (API keys, scopes, roles)
-- tenant isolation: any path by which one tenant can read or affect another
-- handling of Openprovider credentials and secrets
-- the confirmation/approval flow for state-changing tools
+- handling of the Openprovider username, password and API token
+- any way to change an account while `OPENPROVIDER_ALLOW_WRITES` is not set
+- a request being sent to another host than the configured API
 - injection, deserialization, SSRF, or request-smuggling issues in the server
 - leakage of sensitive values (credentials, auth codes, tokens) into responses
   or logs
@@ -45,6 +44,12 @@ Out of scope:
   impact, unsupported by a concrete attack scenario
 - automated scanner output submitted without a validated, reproducible finding
 
+## Known advisory
+
+`npm audit` on a clone reports zod 3 for memory use on very large collections.
+The only input this server parses with it comes from the MCP client that started
+it, so it gives an outsider nothing. The move to zod 4 is planned separately.
+
 ## Please do not
 
 While testing, do not access, modify, or delete data belonging to any account
@@ -54,8 +59,8 @@ Use your own test account.
 
 ## Credentials in reports
 
-If your report involves a leaked credential — an `op_live_` API key, an
-Openprovider password, a domain auth code — treat it as compromised and rotate
+If your report involves a leaked credential — an Openprovider
+password, a domain auth code — treat it as compromised and rotate
 it immediately, and do not include the full value in your report. A prefix is
 enough for us to identify it.
 

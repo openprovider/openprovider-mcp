@@ -9,7 +9,7 @@ export function createRestartDomainOperationTool(deps: {
 }) {
   return {
     name: 'restart_domain_operation',
-    description: 'Restart the last domain operation (may re-bill; requires approval).',
+    description: 'Run the last failed operation of a domain again. This can be billable.',
     inputSchema: RestartDomainOperationArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = RestartDomainOperationArgs.parse(args);

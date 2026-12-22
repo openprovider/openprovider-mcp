@@ -9,7 +9,8 @@ export function createCreatePleskLicenseTool(deps: {
 }) {
   return {
     name: 'create_plesk_license',
-    description: 'Provision a new Plesk license (billable; requires approval).',
+    description:
+      'Order a Plesk license. Billable, and the API offers no price list for it. Runs immediately: confirm with the user first.',
     inputSchema: CreatePleskLicenseArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreatePleskLicenseArgs.parse(args);

@@ -9,7 +9,7 @@ export function createDeleteNsGroupTool(deps: {
 }) {
   return {
     name: 'delete_ns_group',
-    description: 'Delete a nameserver group (requires approval).',
+    description: 'Delete a nameserver group. Runs immediately: confirm with the user first.',
     inputSchema: NsGroupNameArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = NsGroupNameArg.parse(args);

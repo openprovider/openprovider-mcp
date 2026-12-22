@@ -9,7 +9,7 @@ export function createUpdateSslApproverEmailTool(deps: {
 }) {
   return {
     name: 'update_ssl_approver_email',
-    description: 'Update the approver email of an SSL order.',
+    description: 'Change the approver email of an SSL order.',
     inputSchema: UpdateSslApproverEmailArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdateSslApproverEmailArgs.parse(args);

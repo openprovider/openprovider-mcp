@@ -9,7 +9,7 @@ export function createSendFoa1DomainTransferTool(deps: {
 }) {
   return {
     name: 'send_foa1_domain_transfer',
-    description: 'Send the FOA1 transfer-confirmation email for a domain.',
+    description: 'Send the transfer confirmation email (FOA1) of a domain again.',
     inputSchema: DomainIdArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = DomainIdArg.parse(args);

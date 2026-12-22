@@ -9,7 +9,7 @@ export function createDeleteEmailTemplateTool(deps: {
 }) {
   return {
     name: 'delete_email_template',
-    description: 'Delete an email template (requires approval).',
+    description: 'Delete an email template. Runs immediately: confirm with the user first.',
     inputSchema: EmailTemplateIdArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = EmailTemplateIdArg.parse(args);

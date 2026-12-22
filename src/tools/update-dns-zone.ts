@@ -9,7 +9,8 @@ export function createUpdateDnsZoneTool(deps: {
 }) {
   return {
     name: 'update_dns_zone',
-    description: 'Update a DNS zone (add/remove records).',
+    description:
+      'Add, update or remove DNS records, or change zone settings. Use records.update to change a record. Records to remove or update must match the stored name, type, value and ttl, so read them with list_dns_zone_records first.',
     inputSchema: UpdateDnsZoneArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdateDnsZoneArgs.parse(args);

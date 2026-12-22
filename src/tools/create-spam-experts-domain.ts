@@ -9,7 +9,8 @@ export function createCreateSpamExpertsDomainTool(deps: {
 }) {
   return {
     name: 'create_spam_experts_domain',
-    description: 'Provision a SpamExperts domain.',
+    description:
+      'Order SpamExperts mail filtering for a domain. Billable. Runs immediately: confirm with the user first.',
     inputSchema: CreateSpamExpertsDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateSpamExpertsDomainArgs.parse(args);

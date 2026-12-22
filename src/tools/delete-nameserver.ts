@@ -9,7 +9,7 @@ export function createDeleteNameserverTool(deps: {
 }) {
   return {
     name: 'delete_nameserver',
-    description: 'Delete a nameserver (requires approval).',
+    description: 'Delete a nameserver. Runs immediately: confirm with the user first.',
     inputSchema: NameserverNameArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = NameserverNameArg.parse(args);

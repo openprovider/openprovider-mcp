@@ -9,7 +9,8 @@ export function createSuggestDomainTool(deps: {
 }) {
   return {
     name: 'suggest_domain',
-    description: 'Suggest available domain names for a base name across TLDs.',
+    description:
+      'Suggest domain names. The suggestions may be taken or premium: run check_domain on them before you offer them.',
     inputSchema: SuggestDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = SuggestDomainArgs.parse(args);

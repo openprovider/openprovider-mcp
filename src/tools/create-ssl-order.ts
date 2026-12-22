@@ -9,7 +9,8 @@ export function createCreateSslOrderTool(deps: {
 }) {
   return {
     name: 'create_ssl_order',
-    description: 'Place an SSL order (billable; requires approval).',
+    description:
+      'Order an SSL certificate. Billable. Confirm product, period, price and host names with the user first: it runs immediately.',
     inputSchema: CreateSslOrderArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateSslOrderArgs.parse(args);

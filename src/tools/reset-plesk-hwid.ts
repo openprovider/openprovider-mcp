@@ -9,7 +9,8 @@ export function createResetPleskHwidTool(deps: {
 }) {
   return {
     name: 'reset_plesk_hwid',
-    description: 'Reset the HWID binding of a Plesk license.',
+    description:
+      'Reset the hardware binding of a Plesk license, so it can be activated on another server.',
     inputSchema: ResetPleskHwidArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = ResetPleskHwidArgs.parse(args);

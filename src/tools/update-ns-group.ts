@@ -9,7 +9,7 @@ export function createUpdateNsGroupTool(deps: {
 }) {
   return {
     name: 'update_ns_group',
-    description: 'Update a nameserver group (full replace).',
+    description: 'Replace all nameservers of a group. Send the complete list.',
     inputSchema: UpdateNsGroupArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdateNsGroupArgs.parse(args);

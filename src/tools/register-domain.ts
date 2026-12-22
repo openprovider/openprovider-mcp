@@ -22,10 +22,7 @@ export function createRegisterDomainTool(deps: {
   return {
     name: 'register_domain',
     description:
-      'Register a new domain (billable). Requires an existing owner contact handle. ' +
-      'Admin/tech/billing handles default to the owner handle when not given (many ccTLDs ' +
-      'such as .nl require them). Defaults to Openprovider’s nameservers when neither ' +
-      'name_servers nor ns_group is given.',
+      "Register a domain. Billable. Confirm the name, period and price with the user first: it runs immediately. Contacts default to the owner, and nameservers to Openprovider's. Only status ACT means registered: REQ, SCH and PEN need a later get_domain. The owner has to answer the verification email, or many domains are suspended after about two weeks. Check with get_dns_zone that a DNS zone exists before you add records.",
     inputSchema: RegisterDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = RegisterDomainArgs.parse(args);

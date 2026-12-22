@@ -8,7 +8,16 @@
  * per-domain retrieval remains available via the dedicated get_domain_authcode
  * tool (GET /domains/:id/authcode).
  */
-const DOMAIN_SECRET_KEYS = new Set(['auth_code', 'internal_auth_code']);
+const DOMAIN_SECRET_KEYS = new Set([
+  'auth_code',
+  'internal_auth_code',
+  'trade_auth_key',
+  // Identity numbers of the owner, which some registries keep with the domain.
+  'passport_number',
+  'id_number',
+  'customer_uin',
+  'admin_sing_pass_id',
+]);
 
 /**
  * Recursively remove domain transfer-credential keys from an Openprovider
@@ -26,4 +35,15 @@ export function stripDomainSecrets(value: unknown): unknown {
     return out;
   }
   return value;
+}
+
+/** Drops the named keys at any depth. */
+export function omitKeys(value: unknown, keys: readonly string[]): unknown {
+  if (Array.isArray(value)) return value.map((v) => omitKeys(v, keys));
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([k]) => !keys.includes(k))
+      .map(([k, v]) => [k, omitKeys(v, keys)]),
+  );
 }

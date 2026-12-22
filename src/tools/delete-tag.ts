@@ -9,7 +9,7 @@ export function createDeleteTagTool(deps: {
 }) {
   return {
     name: 'delete_tag',
-    description: 'Delete a tag by key/value (requires approval).',
+    description: 'Delete a tag. Runs immediately: confirm with the user first.',
     inputSchema: DeleteTagArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = DeleteTagArgs.parse(args);

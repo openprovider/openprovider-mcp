@@ -9,7 +9,7 @@ export function createDeleteDnsTemplateTool(deps: {
 }) {
   return {
     name: 'delete_dns_template',
-    description: 'Delete a DNS template (requires approval).',
+    description: 'Delete a DNS template. Runs immediately: confirm with the user first.',
     inputSchema: TemplateIdArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = TemplateIdArg.parse(args);

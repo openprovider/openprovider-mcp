@@ -9,7 +9,7 @@ export function createCreateTagTool(deps: {
 }) {
   return {
     name: 'create_tag',
-    description: 'Create a tag (key/value pair).',
+    description: 'Create a customer tag.',
     inputSchema: CreateTagArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateTagArgs.parse(args);

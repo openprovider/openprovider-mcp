@@ -9,7 +9,8 @@ export function createUpdateCustomerTool(deps: {
 }) {
   return {
     name: 'update_customer',
-    description: 'Update a customer (contact).',
+    description:
+      'Update a customer. Openprovider does not document a change of name or company_name: compare with get_customer afterwards, and create a new customer if it did not change.',
     inputSchema: UpdateCustomerArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdateCustomerArgs.parse(args);

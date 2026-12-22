@@ -9,7 +9,8 @@ export function createCreateDomainTokenTool(deps: {
 }) {
   return {
     name: 'create_domain_token',
-    description: 'Create a DNS domain-control token.',
+    description:
+      'Create a link, valid for about ten minutes, that lets anyone who has it edit the DNS records of one domain. Share it only with the person who needs it. It is not a proof of ownership.',
     inputSchema: CreateDomainTokenArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateDomainTokenArgs.parse(args);

@@ -9,7 +9,8 @@ export function createUpdateDomainTool(deps: {
 }) {
   return {
     name: 'update_domain',
-    description: 'Update a domain (nameservers, autorenew, DNSSEC, WHOIS privacy).',
+    description:
+      'Update a domain: contacts, nameservers, autorenew, transfer lock, DNSSEC and WHOIS privacy. A new owner_handle changes the owner of gTLDs such as .com: Openprovider emails both owners for approval and the domain gets a 60-day transfer lock. Before you change nameservers, check whether DNSSEC is on: turn it off or send the new dnssec_keys, or the domain stops resolving.',
     inputSchema: UpdateDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdateDomainArgs.parse(args);

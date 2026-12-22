@@ -9,7 +9,7 @@ export function createCancelSslOrderTool(deps: {
 }) {
   return {
     name: 'cancel_ssl_order',
-    description: 'Cancel an SSL order (requires approval).',
+    description: 'Cancel an SSL order. Runs immediately: confirm with the user first.',
     inputSchema: CancelSslOrderArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CancelSslOrderArgs.parse(args);

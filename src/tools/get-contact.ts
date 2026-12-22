@@ -10,7 +10,7 @@ export function createGetContactTool(deps: {
 }) {
   return {
     name: 'get_contact',
-    description: 'Get details for one contact by Openprovider contact id.',
+    description: 'Get one contact (a user of this reseller account) by id.',
     inputSchema: GetContactArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = GetContactArgs.parse(args);

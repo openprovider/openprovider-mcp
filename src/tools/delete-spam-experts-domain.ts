@@ -9,12 +9,13 @@ export function createDeleteSpamExpertsDomainTool(deps: {
 }) {
   return {
     name: 'delete_spam_experts_domain',
-    description: 'Delete a SpamExperts domain (requires approval).',
+    description:
+      'Remove SpamExperts mail filtering from a domain. Runs immediately: confirm with the user first.',
     inputSchema: SpamExpertsDomainArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = SpamExpertsDomainArg.parse(args);
       const token = await deps.tokenManager.getToken(principal.tenantId);
-      return deps.client.deleteSpamExpertsDomain(token, parsed.domain_name);
+      return deps.client.deleteSpamExpertsDomain(token, parsed);
     },
   };
 }

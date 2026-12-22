@@ -1,4 +1,4 @@
-import { ZoneNameArg } from '../openprovider/types.js';
+import { ListDnsZoneRecordsArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
@@ -9,12 +9,13 @@ export function createListDnsZoneRecordsTool(deps: {
 }) {
   return {
     name: 'list_dns_zone_records',
-    description: 'List the DNS records of a zone.',
-    inputSchema: ZoneNameArg,
+    description:
+      'List the DNS records of a zone. Page with limit and offset when total is higher than the number of results.',
+    inputSchema: ListDnsZoneRecordsArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
-      const parsed = ZoneNameArg.parse(args);
+      const parsed = ListDnsZoneRecordsArgs.parse(args);
       const token = await deps.tokenManager.getToken(principal.tenantId);
-      return deps.client.listDnsZoneRecords(token, parsed.name);
+      return deps.client.listDnsZoneRecords(token, parsed);
     },
   };
 }

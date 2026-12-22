@@ -9,7 +9,8 @@ export function createGetSslApproverEmailsTool(deps: {
 }) {
   return {
     name: 'get_ssl_approver_emails',
-    description: 'List valid approver emails for a domain.',
+    description:
+      'List the email addresses that may approve an SSL certificate for a domain.',
     inputSchema: GetSslApproverEmailsArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = GetSslApproverEmailsArgs.parse(args);

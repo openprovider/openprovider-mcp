@@ -9,7 +9,8 @@ export function createRenewDomainTool(deps: {
 }) {
   return {
     name: 'renew_domain',
-    description: 'Renew a domain for N years (billable; requires approval).',
+    description:
+      'Renew a domain. Billable. Pass domain as well, so a wrong id is refused. After an unclear result compare renewal_date in get_domain before you try again. Runs immediately: confirm with the user first.',
     inputSchema: RenewDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = RenewDomainArgs.parse(args);
