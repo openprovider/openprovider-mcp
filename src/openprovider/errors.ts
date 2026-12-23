@@ -261,7 +261,7 @@ export function mapOpenproviderError(
           terminal: true,
         };
       }
-      if (/<[!/]?[a-z][^<>]*>/i.test(rawText)) {
+      if (/<(!doctype|html|head|title|body|center|div|h1|p|br)\b/i.test(rawText)) {
         return {
           code: 'upstream_error',
           message: `Openprovider is not reachable right now (HTTP ${status}).`,
