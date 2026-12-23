@@ -207,6 +207,7 @@ test('a customer needs no username and a nameserver group needs only names', asy
   for (const [name, args, path] of [
     ['create_customer', customer, '/customers'],
     ['create_ns_group', group, '/dns/nameservers/groups'],
+    ['update_ns_group', group, '/dns/nameservers/groups/web'],
   ]) {
     const result = await h.call(name, args);
     assert.doesNotMatch(result.text, /validation_failed/);
