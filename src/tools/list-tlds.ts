@@ -10,7 +10,7 @@ export function createListTldsTool(deps: {
   return {
     name: 'list_tlds',
     description:
-      'List the extensions Openprovider offers. The full list is long: use name_pattern, or only_names with a limit.',
+      'List the extensions Openprovider offers, 100 unless you set a limit. Use name_pattern or only_names to narrow it down.',
     inputSchema: ListTldsArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = ListTldsArgs.parse(args);
