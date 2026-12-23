@@ -37,6 +37,8 @@ test('an HTML error page stays out of the message', async () => {
     (await h.call('list_tags')).text,
     'Error (upstream_error): Openprovider is not reachable right now (HTTP 502).',
   );
+  h.mock.on('GET /tags', () => ({ status: 502, body: 'received<expected' }));
+  assert.match((await h.call('list_tags')).text, /received<expected/);
 });
 
 // Openprovider needs over a minute to list every extension at once.
