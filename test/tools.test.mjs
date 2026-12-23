@@ -320,6 +320,10 @@ test('the account balance shows only the two amounts and never a missing one', a
     const result = await h.call('get_account_balance');
     assert.match(result.text, /^Error \(upstream_error\).*without the account balance/, JSON.stringify(answer));
   }
+  for (const amounts of ['"balance":1e400,"reserved_balance":0', '"balance":0,"reserved_balance":1e400']) {
+    h.mock.on('GET /resellers', () => ({ body: `{"code":0,"data":{${amounts}}}` }));
+    assert.match((await h.call('get_account_balance')).text, /^Error \(upstream_error\)/, amounts);
+  }
   h.mock.on('GET /resellers', () => ({ body: { code: 0, data: { balance: 0, reserved_balance: 0 } } }));
   assert.deepEqual((await h.call('get_account_balance')).data, { balance: 0, reserved_balance: 0 });
 });
