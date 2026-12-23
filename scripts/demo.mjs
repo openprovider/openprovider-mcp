@@ -115,7 +115,6 @@ if (live) {
   await step('Is the name free?', 'check_domain', { domains: [domain] }, /"free"/);
   await step('Create the owner', 'create_customer', {
     email: 'owner@example.com',
-    username: 'fresh-bakery',
     name: { first_name: 'Sam', last_name: 'Baker', full_name: 'Sam Baker' },
     address: { street: 'Main Street', number: '1', zipcode: '1011AB', city: 'Amsterdam', country: 'NL' },
     phone: { country_code: '+31', area_code: '20', subscriber_number: '5550100' },

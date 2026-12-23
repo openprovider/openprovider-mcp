@@ -157,7 +157,7 @@ Needs `OPENPROVIDER_ALLOW_WRITES=true`.
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `email` | string | yes |  |
-| `username` | string | yes |  |
+| `username` | string |  | Not needed. Openprovider creates the customer without it |
 | `name` | { first_name, last_name, full_name?, initials?, prefix? } | yes |  |
 | `address` | { street, number, city, zipcode, state?, country, suffix? } | yes |  |
 | `phone` | { country_code, area_code, subscriber_number } | yes |  |
@@ -423,7 +423,7 @@ Needs `OPENPROVIDER_ALLOW_WRITES=true`.
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `ns_group` | string | yes |  |
-| `name_servers` | list of { id?, name, ip, ip6?, seq_nr } | yes |  |
+| `name_servers` | list of { id?, name, ip?, ip6?, seq_nr? } | yes |  |
 
 ### update_ns_group
 
@@ -434,7 +434,7 @@ Needs `OPENPROVIDER_ALLOW_WRITES=true`.
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `ns_group` | string | yes |  |
-| `name_servers` | list of { id?, name, ip, ip6?, seq_nr } | yes |  |
+| `name_servers` | list of { id?, name, ip?, ip6?, seq_nr? } | yes |  |
 
 ### create_dns_template
 

@@ -196,6 +196,26 @@ test('fields the server does not know are refused before anything is sent', asyn
   assert.equal(h.mock.requests.length, sent);
 });
 
+test('a customer needs no username and a nameserver group needs only names', async () => {
+  const customer = {
+    email: 'owner@example.com',
+    name: { first_name: 'Sam', last_name: 'Baker' },
+    address: { street: 'Main Street', number: '1', zipcode: '1011AB', city: 'Amsterdam', country: 'NL' },
+    phone: { country_code: '+31', area_code: '20', subscriber_number: '5550100' },
+  };
+  const group = { ns_group: 'web', name_servers: [{ name: 'ns1.example.com' }, { name: 'ns2.example.com' }] };
+  for (const [name, args, path] of [
+    ['create_customer', customer, '/customers'],
+    ['create_ns_group', group, '/dns/nameservers/groups'],
+  ]) {
+    const result = await h.call(name, args);
+    assert.doesNotMatch(result.text, /validation_failed/);
+    const last = h.mock.requests.at(-1);
+    assert.ok(last.path.endsWith(path), last.path);
+    assert.deepEqual(last.body, args);
+  }
+});
+
 test('updates that change nothing and invalid DNS records are refused', async () => {
   const domain = { name: 'example', extension: 'com' };
   const mx = { type: 'MX', value: 'mail.example.com', ttl: 3600 };

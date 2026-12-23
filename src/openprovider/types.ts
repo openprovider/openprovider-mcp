@@ -251,7 +251,7 @@ const ContactBody = z.object({
     phone: ContactPhone,
     address: ContactAddress,
     // Openprovider's contact create endpoint requires username + email
-    // (see PostMan/OP Rest API collection; create_customer requires them too).
+    // (see PostMan/OP Rest API collection).
     username: z.string().min(1),
     email: z.string().email(),
     // Openprovider REQUIRES a role on create — omitting it is rejected upstream
@@ -451,9 +451,9 @@ const DnsTemplateRecord = NewDnsRecord.extend({
 const NsGroupMember = z.object({
   id: numeric(z.number().int().nonnegative()).optional(),
   name: z.string().min(1),
-  ip: z.string().min(1),
+  ip: z.string().min(1).optional(),
   ip6: z.string().optional(),
-  seq_nr: numeric(z.number().int().nonnegative()),
+  seq_nr: numeric(z.number().int().nonnegative()).optional(),
 });
 
 // path-only arg schemas
@@ -883,7 +883,11 @@ export type ListCustomersArgs = z.infer<typeof ListCustomersArgs>;
 
 export const CreateCustomerArgs = z.object({
   email: z.string().min(1),
-  username: z.string().min(1),
+  username: z
+    .string()
+    .min(1)
+    .optional()
+    .describe('Not needed. Openprovider creates the customer without it'),
   name: CustomerName,
   address: CustomerAddress,
   phone: CustomerPhone,
