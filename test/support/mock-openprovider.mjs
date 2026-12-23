@@ -36,6 +36,9 @@ function defaultData(req) {
     const limit = Number(req.query.get('limit') ?? 100);
     return { results: Array.from({ length: limit }, (_, i) => domainRow(i)), total: 2500 };
   }
+  if (req.method === 'GET' && req.path === '/resellers') {
+    return { id: 1, balance: 150.5, reserved_balance: 12.25, email: 'SECRET@example.com', address: { city: 'SECRET' } };
+  }
   const domainId = /^\/domains\/(\d+)$/.exec(req.path)?.[1];
   if (req.method === 'GET' && domainId) return domainRow(Number(domainId) - 1000);
   return { ok: true };

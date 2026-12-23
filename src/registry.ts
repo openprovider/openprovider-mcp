@@ -56,6 +56,7 @@ import { createDeleteDnsTemplateTool } from './tools/delete-dns-template.js';
 import { createListTldsTool } from './tools/list-tlds.js';
 import { createGetTldTool } from './tools/get-tld.js';
 import { createGetDomainPriceTool } from './tools/get-domain-price.js';
+import { createGetAccountBalanceTool } from './tools/get-account-balance.js';
 import { createListTagsTool } from './tools/list-tags.js';
 import { createCreateTagTool } from './tools/create-tag.js';
 import { createDeleteTagTool } from './tools/delete-tag.js';
@@ -167,6 +168,7 @@ export function buildTools(deps: BuildToolsDeps): Tool[] {
     createListTldsTool({ client: openproviderClient, tokenManager }),
     createGetTldTool({ client: openproviderClient, tokenManager }),
     createGetDomainPriceTool({ client: openproviderClient, tokenManager }),
+    createGetAccountBalanceTool({ client: openproviderClient, tokenManager }),
     createListTagsTool({ client: openproviderClient, tokenManager }),
     createCreateTagTool({ client: openproviderClient, tokenManager }),
     createDeleteTagTool({ client: openproviderClient, tokenManager }),
