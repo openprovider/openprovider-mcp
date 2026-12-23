@@ -1026,12 +1026,9 @@ export function createOpenproviderClient(
       > | null;
       // The rest of the record holds the owner's personal details, so only the amounts go on.
       const { balance, reserved_balance } = account ?? {};
-      if (
-        typeof balance !== 'number' ||
-        typeof reserved_balance !== 'number' ||
-        // A number too large for JSON.parse becomes Infinity, which the caller would see as null.
-        !Number.isFinite(balance + reserved_balance)
-      ) {
+      // A number too large for JSON.parse becomes Infinity, which the caller would see as null.
+      const isAmount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+      if (!isAmount(balance) || !isAmount(reserved_balance)) {
         throw new OpenproviderUnavailableError(
           'Openprovider answered without the account balance.',
           'upstream_error',
