@@ -31,6 +31,22 @@ test('a registration with an unknown outcome is sent once and reported as unknow
   }
 });
 
+test('an HTML error page stays out of the message', async () => {
+  h.mock.on('GET /tags', () => ({ status: 502, body: 'Bad Gateway<br><html></html>' }));
+  assert.equal(
+    (await h.call('list_tags')).text,
+    'Error (upstream_error): Openprovider is not reachable right now (HTTP 502).',
+  );
+});
+
+// Openprovider needs over a minute to list every extension at once.
+test('list_tlds never asks for every extension at once', async () => {
+  await h.call('list_tlds');
+  assert.equal(h.mock.last().query.get('limit'), '100');
+  await h.call('list_tlds', { limit: 500 });
+  assert.equal(h.mock.last().query.get('limit'), '500');
+});
+
 test('a write that never left this machine is not reported as possibly done', async () => {
   await h.call('list_tags');
   await h.mock.close();

@@ -609,11 +609,13 @@ export type CreateDomainTokenArgs = z.infer<typeof CreateDomainTokenArgs>;
 
 export const ListTldsArgs = z.object({
   ...page,
+  // All extensions at once take Openprovider over a minute.
+  limit: numeric(z.number().int().min(1).max(500)).default(100),
   name_pattern: z.string().optional().describe('* is a wildcard'),
   only_names: z.boolean().optional().describe('Names only. Much shorter, use it for overviews'),
   is_active: z.boolean().optional(),
 });
-export type ListTldsArgs = z.infer<typeof ListTldsArgs>;
+export type ListTldsArgs = z.input<typeof ListTldsArgs>;
 
 export const GetTldArgs = z.object({
   name: z.string().min(1).describe('Extension without a leading dot'),
