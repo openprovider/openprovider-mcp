@@ -190,6 +190,7 @@ export interface OpenproviderClient {
   listTlds(token: string, args: ListTldsArgs): Promise<unknown>;
   getTld(token: string, args: GetTldArgs): Promise<unknown>;
   getDomainPrice(token: string, args: GetDomainPriceArgs): Promise<unknown>;
+  getAccountBalance(token: string): Promise<{ balance: number; reserved_balance: number }>;
   listTags(token: string): Promise<unknown>;
   createTag(token: string, args: CreateTagArgs): Promise<unknown>;
   deleteTag(token: string, args: DeleteTagArgs): Promise<unknown>;
@@ -1025,6 +1026,23 @@ export function createOpenproviderClient(
     async getDomainPrice(token, args) {
       const query = toQuery(GetDomainPriceArgs.parse(args));
       return unwrap(await request('GET', `/domains/prices${query}`, token));
+    },
+    async getAccountBalance(token) {
+      const account = unwrap(await request('GET', '/resellers', token)) as Record<
+        string,
+        unknown
+      > | null;
+      // The rest of the record holds the owner's personal details, so only the amounts go on.
+      const { balance, reserved_balance } = account ?? {};
+      // A number too large for JSON.parse becomes Infinity, which the caller would see as null.
+      const isAmount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+      if (!isAmount(balance) || !isAmount(reserved_balance)) {
+        throw new OpenproviderUnavailableError(
+          'Openprovider answered without the account balance.',
+          'upstream_error',
+        );
+      }
+      return { balance, reserved_balance };
     },
     async listTags(token) {
       const b = await request('GET', '/tags', token);

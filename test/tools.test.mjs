@@ -52,6 +52,7 @@ const ENDPOINTS = {
   list_tlds: 'GET /tlds',
   get_tld: 'GET /tlds/example',
   get_domain_price: 'GET /domains/prices',
+  get_account_balance: 'GET /resellers',
   list_tags: 'GET /tags',
   create_tag: 'POST /tags',
   delete_tag: 'DELETE /tags',
@@ -309,6 +310,22 @@ test('secrets and identity numbers stay out of results', async () => {
   }
   const customer = await h.call('get_customer', { handle: 'X' });
   assert.deepEqual(customer.data.hidden_identity_fields, ['passport_number']);
+});
+
+test('the account balance shows only the two amounts and never a missing one', async () => {
+  const { data } = await h.call('get_account_balance');
+  assert.deepEqual(data, { balance: 150.5, reserved_balance: 12.25 });
+  for (const answer of [null, {}, { balance: 150.5 }, { balance: null, reserved_balance: 0 }]) {
+    h.mock.on('GET /resellers', () => ({ body: { code: 0, data: answer } }));
+    const result = await h.call('get_account_balance');
+    assert.match(result.text, /^Error \(upstream_error\).*without the account balance/, JSON.stringify(answer));
+  }
+  for (const amounts of ['"balance":1e400,"reserved_balance":0', '"balance":0,"reserved_balance":1e400']) {
+    h.mock.on('GET /resellers', () => ({ body: `{"code":0,"data":{${amounts}}}` }));
+    assert.match((await h.call('get_account_balance')).text, /^Error \(upstream_error\)/, amounts);
+  }
+  h.mock.on('GET /resellers', () => ({ body: { code: 0, data: { balance: 0, reserved_balance: 0 } } }));
+  assert.deepEqual((await h.call('get_account_balance')).data, { balance: 0, reserved_balance: 0 });
 });
 
 test('an availability check survives odd rows and never shows an unknown price as free', async () => {

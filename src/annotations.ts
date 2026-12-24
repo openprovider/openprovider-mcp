@@ -25,7 +25,7 @@
  *   deletes, full updates, cancel.
  * - openWorldHint is true for everything: every tool reaches Openprovider.
  *   (The hosted deployment's tenant-local confirmation tools do not exist in
- *   this standalone build, which is why this map has 95 entries, not 97.)
+ *   this standalone build, which is why this map has 96 entries, not 98.)
  */
 export interface ToolAnnotations {
   title?: string;
@@ -233,6 +233,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
     destructiveHint: false,
     openWorldHint: true,
   },
+  get_account_balance: { title: 'Get account balance', readOnlyHint: true, openWorldHint: true },
   get_contact: { title: 'Get contact', readOnlyHint: true, openWorldHint: true },
   get_customer: { title: 'Get customer', readOnlyHint: true, openWorldHint: true },
   get_dmarc: { title: 'Get DMARC subscription', readOnlyHint: true, openWorldHint: true },

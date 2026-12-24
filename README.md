@@ -12,7 +12,7 @@ contacts, email and licences in natural language.
 
 ## What you get
 
-**95 tools** across the Openprovider API:
+**96 tools** across the Openprovider API:
 
 | Area | Examples |
 |---|---|
@@ -24,7 +24,7 @@ contacts, email and licences in natural language.
 | Email | Email templates, SpamExperts domains |
 | DMARC | `list_dmarc_subscriptions`, `create_dmarc`, `get_dmarc`, `retry_dmarc` |
 | Licences | Plesk licences, purchased licences and the SKUs you can order |
-| Pricing & TLDs | `get_domain_price`, `list_tlds`, `get_tld` |
+| Pricing, TLDs & balance | `get_domain_price`, `list_tlds`, `get_tld`, `get_account_balance` |
 
 Every tool and its input is described in [docs/tools.md](docs/tools.md).
 
