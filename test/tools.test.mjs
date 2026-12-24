@@ -282,10 +282,26 @@ test('contacts that come from the registry are not replaced by the owner', async
 });
 
 test('secrets and identity numbers stay out of results', async () => {
+  const SPAM_FILTER = {
+    destinations: [{ hostname: 'mx.a.com', port: 25 }],
+    products: { archiving: false, incoming: true, outgoing: false },
+  };
   const cases = [
     ['list_domains', {}, null],
     ['register_domain', { domain: { name: 'a', extension: 'com' }, period: 1, owner_handle: 'X' },
       ['POST /domains', { id: 1, auth_code: 'SECRET' }]],
+    ['update_domain', { id: 1000, autorenew: 'on' },
+      ['PUT /domains/1000', { id: 1000, auth_code: 'SECRET' }]],
+    ['renew_domain', { id: 1000, period: 1 },
+      ['POST /domains/1000/renew', { id: 1000, auth_code: 'SECRET' }]],
+    ['restore_domain', { id: 1000, domain: { name: 'example0', extension: 'com' } },
+      ['POST /domains/1000/restore', { id: 1000, auth_code: 'SECRET' }]],
+    ['restart_domain_operation', { id: 1000 },
+      ['POST /domains/1000/last-operation/restart', { id: 1000, auth_code: 'SECRET' }]],
+    ['create_spam_experts_domain', { domain_name: 'a.com', ...SPAM_FILTER },
+      ['POST /spam-expert/domains', { id: 1, destinations: [{ smtp_password: 'SECRET' }] }]],
+    ['update_spam_experts_domain', { domain_name: 'a.com', ...SPAM_FILTER },
+      ['PUT /spam-expert/domains/a.com', { id: 1, destinations: [{ user_password: 'SECRET' }] }]],
     ['get_spam_experts_domain', { domain_name: 'a.com' },
       ['GET /spam-expert/domains/a.com', { id: 1, destinations: [{ smtp_password: 'SECRET' }] }]],
     ['list_plesk_licenses', {},

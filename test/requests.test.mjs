@@ -69,18 +69,28 @@ test('a write that never left this machine is not reported as possibly done', as
 test('an expired token is renewed and the registration goes through once', async () => {
   const code = 196;
   for (const status of [401, 500, 200]) {
-    h.mock.reset();
+    // Its own server, because a new token that is rejected again is not replaced for a minute.
+    const own = await startHarness();
     let accepted = 0;
-    h.mock.on('POST /domains', (_req, nth) => {
+    own.mock.on('POST /domains', (_req, nth) => {
       if (nth === 1) return { status, body: { code, desc: 'Authentication/Authorization Failed' } };
       accepted += 1;
       return undefined;
     });
-    const result = await h.call('register_domain', REGISTER);
+    const result = await own.call('register_domain', REGISTER);
     assert.equal(result.failed, false, `HTTP ${status}: ${result.text}`);
     assert.equal(accepted, 1);
-    assert.ok(h.mock.count('POST', '/auth/login') >= 1);
+    assert.equal(own.mock.count('POST', '/auth/login'), 2);
+    await own.close();
   }
+});
+
+test('a new session that is rejected as well does not start a login per call', async () => {
+  h.mock.on('GET /tags', () => ({ status: 401, body: { code: 196, desc: 'Failed' } }));
+  for (let i = 0; i < 4; i++) assert.equal((await h.call('list_tags')).failed, true);
+  assert.match((await h.call('list_tags')).text, /rejects the new session/);
+  assert.equal(h.mock.count('POST', '/auth/login'), 2);
+  assert.equal((await h.call('get_domain', { id: 1000 })).failed, false);
 });
 
 test('a short rate limit is waited out, a long one is reported at once', async () => {
