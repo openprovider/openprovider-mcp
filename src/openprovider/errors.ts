@@ -261,7 +261,8 @@ export function mapOpenproviderError(
           terminal: true,
         };
       }
-      if (/<(!doctype|html|head|title|body|center|div|h1|p|br)\b/i.test(rawText)) {
+      // A web page has a doctype, an <html> tag or a closing tag. Plain text may contain "<name>".
+      if (/<(!doctype|html|\/[a-z][a-z0-9]*)\b[^<>]*>/i.test(rawText)) {
         return {
           code: 'upstream_error',
           message: `Openprovider is not reachable right now (HTTP ${status}).`,
