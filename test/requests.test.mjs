@@ -215,21 +215,21 @@ test('a login answer without a token is a failure', async () => {
   assert.equal(h.mock.count('GET', '/tags'), 0);
 });
 
-test('parallel calls share one login and stay within ten requests at a time', async () => {
+test('parallel calls share one login and stay within fifty requests at a time', async () => {
   let active = 0;
   let peak = 0;
   let open;
   const gate = new Promise((r) => (open = r));
   h.mock.on('GET /tags', async () => {
     peak = Math.max(peak, ++active);
-    // Hold the first ten together, long enough for an eleventh to show up.
-    if (active === 10) setTimeout(open, 200);
+    // Hold the first fifty together, long enough for one more to show up.
+    if (active === 50) setTimeout(open, 200);
     await gate;
     active--;
   });
-  const results = await Promise.all(Array.from({ length: 40 }, () => h.call('list_tags')));
+  const results = await Promise.all(Array.from({ length: 120 }, () => h.call('list_tags')));
   assert.ok(results.every((r) => !r.failed));
-  assert.equal(peak, 10);
+  assert.equal(peak, 50);
   assert.equal(h.mock.count('POST', '/auth/login'), 1);
 });
 
@@ -244,6 +244,33 @@ test('cancelling a registration does not cut it off', async () => {
   await assert.rejects(h.call('register_domain', REGISTER, { signal: cancel.signal }));
   assert.deepEqual(await h.drain(2000), []);
   assert.equal(cutOff, false);
+});
+
+/** Leaves GET /tags without an answer for two seconds. Resolves to true when the server hangs up before that. */
+function hangingRead(whenAsked) {
+  return new Promise((hungUp) =>
+    h.mock.on('GET /tags', async (req) => {
+      whenAsked();
+      for (let i = 0; i < 200 && !req.disconnected(); i++) await new Promise((r) => setTimeout(r, 10));
+      hungUp(req.disconnected());
+      return { body: { code: 0, data: {} } };
+    }),
+  );
+}
+
+test('cancelling a read cuts it off', async () => {
+  const cancel = new AbortController();
+  const hungUp = hangingRead(() => cancel.abort());
+  await assert.rejects(h.call('list_tags', {}, { signal: cancel.signal }));
+  assert.equal(await hungUp, true);
+});
+
+test('a server that stops cuts off its reads and starts no new ones', async () => {
+  const hungUp = hangingRead(() => void h.drain(2000));
+  assert.match((await h.call('list_tags')).text, /cancelled/);
+  assert.equal(await hungUp, true);
+  assert.match((await h.call('list_tags')).text, /cancelled/);
+  assert.equal(h.mock.count('GET', '/tags'), 1);
 });
 
 test('cancelling a read stops its retries', async () => {
