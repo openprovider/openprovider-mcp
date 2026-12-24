@@ -6,7 +6,7 @@
  * deployment. This build talks to exactly one Openprovider account, supplied
  * through the environment.
  */
-import type { ZodTypeAny } from 'zod';
+import type { z } from 'zod';
 import type { Principal } from './auth/principal.js';
 import type { OpenproviderClient } from './openprovider/client.js';
 import type { OpenproviderTokenManager } from './openprovider/token-manager.js';
@@ -111,7 +111,7 @@ import { createDeletePleskLicenseTool } from './tools/delete-plesk-license.js';
 export interface Tool {
   name: string;
   description: string;
-  inputSchema: ZodTypeAny;
+  inputSchema: z.ZodType;
   handler: (args: unknown, principal: Principal) => Promise<unknown>;
 }
 

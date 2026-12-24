@@ -8,7 +8,6 @@ import {
   ListToolsRequestSchema,
   type ProgressNotification,
 } from '@modelcontextprotocol/sdk/types.js';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import { readFileSync } from 'node:fs';
 import type { Principal } from './auth/principal.js';
 import { TOOL_ANNOTATIONS } from './annotations.js';
@@ -17,7 +16,8 @@ import { createOpenproviderClient } from './openprovider/client.js';
 import { createOpenproviderTokenManager } from './openprovider/token-manager.js';
 import { buildTools, type Tool } from './registry.js';
 import { assertNoUnknownKeys } from './unknown-keys.js';
-import { formatValidationError } from './validation-error.js';
+import { formatValidationError, validationMessages } from './validation-error.js';
+import { toToolJsonSchema } from './json-schema.js';
 
 export interface ServerConfig {
   username: string;
@@ -140,9 +140,7 @@ function withoutNoise(schema: unknown): unknown {
 function describeTool(tool: Tool) {
   // Several clients cannot follow $ref, so repeated parts are written out.
   const { $schema: _dialect, ...inputSchema } = withoutNoise(
-    zodToJsonSchema(tool.inputSchema as Parameters<typeof zodToJsonSchema>[0], {
-      $refStrategy: 'none',
-    }),
+    toToolJsonSchema(tool.inputSchema),
   ) as Record<string, unknown>;
   return {
     name: tool.name,
@@ -264,7 +262,7 @@ export function createServer(config: ServerConfig): OpenproviderServer {
     let parsed: unknown;
     try {
       assertNoUnknownKeys(tool.inputSchema, args);
-      parsed = tool.inputSchema.parse(args);
+      parsed = tool.inputSchema.parse(args, { error: validationMessages });
     } catch (err) {
       return refuse('validation_failed', formatValidationError(err));
     }
