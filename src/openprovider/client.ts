@@ -121,7 +121,10 @@ export interface OpenproviderClientConfig {
    * AbortController would cut a legitimate registration. Defaults to 110s.
    */
   slowWriteTimeoutMs?: number;
-  /** Requests in flight at once. Openprovider blocks accounts and IPs that send too many. */
+  /**
+   * Requests in flight at once, 50 by default. Openprovider publishes no limit for
+   * this. Its limits count identical calls and failed logins over minutes.
+   */
   maxConcurrent?: number;
 }
 
@@ -362,7 +365,7 @@ export function createOpenproviderClient(
   const slowWriteTimeoutMs = config.slowWriteTimeoutMs ?? 110_000;
   const retryBackoffMs = config.retryBackoffMs ?? DEFAULT_RETRY_BACKOFF_MS;
 
-  const maxConcurrent = config.maxConcurrent ?? 10;
+  const maxConcurrent = config.maxConcurrent ?? 50;
   const waiting: (() => void)[] = [];
   let active = 0;
 
@@ -409,7 +412,15 @@ export function createOpenproviderClient(
         throw new OpenproviderUnavailableError('The call was cancelled.', 'cancelled');
       }
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        ctrl.abort();
+      }, timeoutMs);
+      // A cancelled read stops at once. A write that is already on its way is
+      // left to finish: cutting it off would only hide what happened to it.
+      const cutOff = () => ctrl.abort();
+      if (safeToRepeat) cancelled?.addEventListener('abort', cutOff, { once: true });
       const startedAt = Date.now();
       // Redacted view of the outgoing body for logging.  redactSensitive strips
       // keys like `password`, `client_secret`, `contact.password` (see
@@ -442,10 +453,7 @@ export function createOpenproviderClient(
             ...(extraHeaders ?? {}),
           },
           body: body === undefined ? null : JSON.stringify(body),
-          // A cancelled read stops at once. A write that is already on its way is
-          // left to finish: cutting it off would only hide what happened to it.
-          signal:
-            safeToRepeat && cancelled ? AbortSignal.any([ctrl.signal, cancelled]) : ctrl.signal,
+          signal: ctrl.signal,
         });
         const durationMs = Date.now() - startedAt;
         if (res.status >= 500) {
@@ -642,8 +650,7 @@ export function createOpenproviderClient(
         // connection error (e.g. undici "terminated" on a stale keep-alive
         // socket). Surface a descriptive message instead of a bare, message-less
         // error that the caller can only report as "upstream_error".
-        const aborted = ctrl.signal.aborted;
-        if (!aborted && safeToRepeat && cancelled?.aborted) {
+        if (!timedOut && safeToRepeat && cancelled?.aborted) {
           throw new OpenproviderUnavailableError('The call was cancelled.', 'cancelled');
         }
         const errno = networkErrorCode(err);
@@ -658,20 +665,21 @@ export function createOpenproviderClient(
             baseUrl,
             path,
             url: `${baseUrl}${path}`,
-            aborted,
+            aborted: timedOut,
             durationMs: Date.now() - startedAt,
             err: detail,
           },
           'openprovider network error',
         );
         throw new OpenproviderUnavailableError(
-          aborted
+          timedOut
             ? `openprovider request timed out after ${timeoutMs}ms (${method} ${path}).${outcomeNote}`
             : `openprovider connection error (${method} ${path}): ${detail}.${notSent ? '' : outcomeNote}`,
           safeToRepeat || notSent ? 'openprovider_unreachable' : 'outcome_unknown',
         );
       } finally {
         clearTimeout(timer);
+        cancelled?.removeEventListener('abort', cutOff);
       }
     };
     /** Swaps in a fresh token once per request. False when there is nothing left to try. */
