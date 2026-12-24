@@ -793,7 +793,7 @@ export function createOpenproviderClient(
       // `id` is in the path; send only the remaining fields as body.
       const bodyArgs = Object.fromEntries(Object.entries(parsed).filter(([k]) => k !== 'id'));
       const body = await request('PUT', `/domains/${id}`, token, bodyArgs, headers);
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     async createContact(token, args, idempotencyKey) {
       const parsed = CreateContactArgs.parse(args);
@@ -853,7 +853,7 @@ export function createOpenproviderClient(
         token,
         parsed,
       );
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     async renewDomain(token, args) {
       const parsed = RenewDomainArgs.parse(args);
@@ -866,7 +866,7 @@ export function createOpenproviderClient(
         undefined,
         slowWriteTimeoutMs,
       );
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     async transferDomain(token, args) {
       const parsed = TransferDomainArgs.parse(args);
@@ -908,7 +908,7 @@ export function createOpenproviderClient(
         undefined,
         slowWriteTimeoutMs,
       );
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     // DNS reads
     async listDnsZones(token, args) {
@@ -1312,7 +1312,7 @@ export function createOpenproviderClient(
     async createSpamExpertsDomain(token, args) {
       const parsed = CreateSpamExpertsDomainArgs.parse(args);
       const b = await request('POST', '/spam-expert/domains', token, parsed);
-      return unwrap(b);
+      return omitKeys(unwrap(b), SPAM_FILTER_PASSWORDS);
     },
     async updateSpamExpertsDomain(token, args) {
       const parsed = UpdateSpamExpertsDomainArgs.parse(args);
@@ -1322,7 +1322,7 @@ export function createOpenproviderClient(
         token,
         parsed,
       );
-      return unwrap(b);
+      return omitKeys(unwrap(b), SPAM_FILTER_PASSWORDS);
     },
     async deleteSpamExpertsDomain(token, args) {
       const { domain_name, bundle } = SpamExpertsDomainArg.parse(args);

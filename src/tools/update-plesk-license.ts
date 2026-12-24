@@ -2,6 +2,7 @@ import { UpdatePleskLicenseArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { CONFIRM_FIRST } from './wording.js';
 
 export function createUpdatePleskLicenseTool(deps: {
   client: OpenproviderClient;
@@ -9,7 +10,7 @@ export function createUpdatePleskLicenseTool(deps: {
 }) {
   return {
     name: 'update_plesk_license',
-    description: 'Update or suspend a Plesk license. This can change the billed amount.',
+    description: `Update or suspend a Plesk license. This can change the billed amount. ${CONFIRM_FIRST}`,
     inputSchema: UpdatePleskLicenseArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdatePleskLicenseArgs.parse(args);
