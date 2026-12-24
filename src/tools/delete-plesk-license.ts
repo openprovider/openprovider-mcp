@@ -2,6 +2,7 @@ import { PleskKeyIdArg } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { CONFIRM_FIRST } from './wording.js';
 
 export function createDeletePleskLicenseTool(deps: {
   client: OpenproviderClient;
@@ -9,7 +10,7 @@ export function createDeletePleskLicenseTool(deps: {
 }) {
   return {
     name: 'delete_plesk_license',
-    description: 'Delete a Plesk license. Runs immediately: confirm with the user first.',
+    description: `Delete a Plesk license. ${CONFIRM_FIRST}`,
     inputSchema: PleskKeyIdArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = PleskKeyIdArg.parse(args);

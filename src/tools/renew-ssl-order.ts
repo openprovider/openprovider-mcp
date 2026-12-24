@@ -2,6 +2,7 @@ import { RenewSslOrderArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { CONFIRM_FIRST } from './wording.js';
 
 export function createRenewSslOrderTool(deps: {
   client: OpenproviderClient;
@@ -9,8 +10,7 @@ export function createRenewSslOrderTool(deps: {
 }) {
   return {
     name: 'renew_ssl_order',
-    description:
-      'Renew an SSL order. Billable. Runs immediately: confirm with the user first.',
+    description: `Renew an SSL order. Billable. ${CONFIRM_FIRST}`,
     inputSchema: RenewSslOrderArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = RenewSslOrderArgs.parse(args);

@@ -2,6 +2,7 @@ import { SpamExpertsDomainArg } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { CONFIRM_FIRST } from './wording.js';
 
 export function createDeleteSpamExpertsDomainTool(deps: {
   client: OpenproviderClient;
@@ -9,8 +10,7 @@ export function createDeleteSpamExpertsDomainTool(deps: {
 }) {
   return {
     name: 'delete_spam_experts_domain',
-    description:
-      'Remove SpamExperts mail filtering from a domain. Runs immediately: confirm with the user first.',
+    description: `Remove SpamExperts mail filtering from a domain. ${CONFIRM_FIRST}`,
     inputSchema: SpamExpertsDomainArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = SpamExpertsDomainArg.parse(args);

@@ -2,6 +2,7 @@ import { DeleteTagArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { CONFIRM_FIRST } from './wording.js';
 
 export function createDeleteTagTool(deps: {
   client: OpenproviderClient;
@@ -9,7 +10,7 @@ export function createDeleteTagTool(deps: {
 }) {
   return {
     name: 'delete_tag',
-    description: 'Delete a tag. Runs immediately: confirm with the user first.',
+    description: `Delete a tag. ${CONFIRM_FIRST}`,
     inputSchema: DeleteTagArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = DeleteTagArgs.parse(args);

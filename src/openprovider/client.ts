@@ -219,7 +219,10 @@ export interface OpenproviderClient {
   updateEmailTemplate(token: string, args: UpdateEmailTemplateArgs): Promise<unknown>;
   deleteEmailTemplate(token: string, id: number): Promise<unknown>;
   // Email verification methods
-  listEmailVerificationDomains(token: string, args: ListEmailVerificationDomainsArgs): Promise<unknown>;
+  listEmailVerificationDomains(
+    token: string,
+    args: ListEmailVerificationDomainsArgs,
+  ): Promise<unknown>;
   startEmailVerification(token: string, args: StartEmailVerificationArgs): Promise<unknown>;
   restartEmailVerification(token: string, args: RestartEmailVerificationArgs): Promise<unknown>;
   // EasyDmarc methods
@@ -508,7 +511,11 @@ export function createOpenproviderClient(
           const blocked = Boolean(opCode) && info.code === 'rate_limited';
           const retryAfter = parseRetryAfterMs(res.headers.get('retry-after'));
           const wait = retryAfter ?? 1000;
-          if (!blocked && rateLimitRetries < MAX_RATE_LIMIT_RETRIES && wait <= MAX_RATE_LIMIT_WAIT_MS) {
+          if (
+            !blocked &&
+            rateLimitRetries < MAX_RATE_LIMIT_RETRIES &&
+            wait <= MAX_RATE_LIMIT_WAIT_MS
+          ) {
             rateLimitRetries++;
             log?.warn(
               {
@@ -1083,12 +1090,26 @@ export function createOpenproviderClient(
     },
     async renewSslOrder(token, args) {
       const parsed = RenewSslOrderArgs.parse(args);
-      const b = await request('POST', `/ssl/orders/${parsed.id}/renew`, token, parsed, undefined, slowWriteTimeoutMs);
+      const b = await request(
+        'POST',
+        `/ssl/orders/${parsed.id}/renew`,
+        token,
+        parsed,
+        undefined,
+        slowWriteTimeoutMs,
+      );
       return unwrap(b);
     },
     async reissueSslOrder(token, args) {
       const parsed = ReissueSslOrderArgs.parse(args);
-      const b = await request('POST', `/ssl/orders/${parsed.id}/reissue`, token, parsed, undefined, slowWriteTimeoutMs);
+      const b = await request(
+        'POST',
+        `/ssl/orders/${parsed.id}/reissue`,
+        token,
+        parsed,
+        undefined,
+        slowWriteTimeoutMs,
+      );
       return unwrap(b);
     },
     async cancelSslOrder(token, args) {
@@ -1104,7 +1125,9 @@ export function createOpenproviderClient(
       const ignored = Object.entries(fixed).filter(([, v]) => v !== undefined);
       if (ignored.length > 0) {
         const names = ignored.map(([k]) => k).join(', ');
-        callContext.getStore()?.notes.push(`Not changed, because it is fixed when ordered: ${names}.`);
+        callContext
+          .getStore()
+          ?.notes.push(`Not changed, because it is fixed when ordered: ${names}.`);
       }
       return unwrap(b);
     },
@@ -1275,7 +1298,10 @@ export function createOpenproviderClient(
     },
     async listPleskLicenses(token, args) {
       const query = toQuery(ListPleskLicensesArgs.parse(args));
-      return omitKeys(unwrap(await request('GET', `/licenses/plesk${query}`, token)), ACTIVATION_CODE);
+      return omitKeys(
+        unwrap(await request('GET', `/licenses/plesk${query}`, token)),
+        ACTIVATION_CODE,
+      );
     },
     async getPleskLicense(token, keyId) {
       const b = await request('GET', `/licenses/plesk/${keyId}`, token);

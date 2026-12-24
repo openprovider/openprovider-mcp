@@ -1,3 +1,5 @@
+import { IDENTITY_FIELD } from '../observability/redact.js';
+
 /**
  * PII / credential redaction for Openprovider contact + customer responses.
  *
@@ -40,10 +42,6 @@ const SAFE_CONTACT_FIELDS = new Set([
   'is_deleted',
   'deleted_at',
 ]);
-
-/** Identity and registry secrets inside the two additional_data objects. */
-const IDENTITY_FIELD =
-  /^(passport_|social_security_number$|birth_|tax_payer_number$|id_number$|customer_uin$|ens_key$|ens_auth_id$)/;
 
 /**
  * Leaves identity numbers out and names what was left out. The values are not

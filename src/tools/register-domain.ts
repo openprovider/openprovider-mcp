@@ -2,6 +2,7 @@ import { RegisterDomainArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { WHEN_IT_RUNS } from './wording.js';
 
 /**
  * Openprovider's standard nameservers (by name; they are out-of-bailiwick, so
@@ -21,8 +22,7 @@ export function createRegisterDomainTool(deps: {
 }) {
   return {
     name: 'register_domain',
-    description:
-      "Register a domain. Billable. Confirm the name, period and price with the user first: it runs immediately. Contacts default to the owner, and nameservers to Openprovider's. Only status ACT means registered: REQ, SCH and PEN need a later get_domain. The owner has to answer the verification email, or many domains are suspended after about two weeks. Check with get_dns_zone that a DNS zone exists before you add records.",
+    description: `Register a domain. Billable. Confirm the name, period and price with the user first. ${WHEN_IT_RUNS} Contacts default to the owner, and nameservers to Openprovider's. Only status ACT means registered: REQ, SCH and PEN need a later get_domain. The owner has to answer the verification email, or many domains are suspended after about two weeks. Check with get_dns_zone that a DNS zone exists before you add records.`,
     inputSchema: RegisterDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = RegisterDomainArgs.parse(args);

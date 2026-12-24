@@ -2,6 +2,7 @@ import { RetryDmarcArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { CONFIRM_FIRST } from './wording.js';
 
 export function createRetryDmarcTool(deps: {
   client: OpenproviderClient;
@@ -9,8 +10,7 @@ export function createRetryDmarcTool(deps: {
 }) {
   return {
     name: 'retry_dmarc',
-    description:
-      'Retry a failed EasyDMARC order. This can bill the original order. Runs immediately: confirm with the user first.',
+    description: `Retry a failed EasyDMARC order. This can bill the original order. ${CONFIRM_FIRST}`,
     inputSchema: RetryDmarcArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = RetryDmarcArgs.parse(args);

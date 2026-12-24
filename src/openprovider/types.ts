@@ -45,8 +45,9 @@ const TldData = z
   .record(z.string(), z.unknown())
   .describe('Registry fields that some extensions require, for example the .it declarations');
 
-const PremiumFee = numeric(z.number().positive())
-  .describe('Premium fee to accept, as an exact amount. The user must agree to the amount first');
+const PremiumFee = numeric(z.number().positive()).describe(
+  'Premium fee to accept, as an exact amount. The user must agree to the amount first',
+);
 
 const page = {
   limit: numeric(z.number().int().min(1).max(500)).optional(),
@@ -127,7 +128,10 @@ export const ListDomainsArgs = z.object({
   limit: numeric(z.number().int().min(1).max(500)).default(100),
   offset: numeric(z.number().int().min(0)).default(0),
   status: z.string().optional().describe('For example ACT (active), REQ (requested), FAI (failed)'),
-  full_name: z.string().optional().describe('Exact domain name. Use this to find the id of a domain'),
+  full_name: z
+    .string()
+    .optional()
+    .describe('Exact domain name. Use this to find the id of a domain'),
   domain_name_pattern: z.string().optional().describe('Name without extension, * is a wildcard'),
   extension: z.string().optional(),
   contact_handle: z.string().optional(),
@@ -137,7 +141,10 @@ export type ListDomainsArgs = z.infer<typeof ListDomainsArgs>;
 
 export const GetDomainArgs = z.object({
   id: Id,
-  with_verification_email: z.boolean().optional().describe('Adds whether the owner verified their email'),
+  with_verification_email: z
+    .boolean()
+    .optional()
+    .describe('Adds whether the owner verified their email'),
   with_registry_statuses: z.boolean().optional().describe('Adds registry holds and locks'),
   with_abuse_details: z.boolean().optional(),
 });
@@ -247,29 +254,29 @@ const ContactAdditionalData = z.object({
 // lists) are left out on purpose. A contact is also an account user, and a
 // prompt must not be able to create a login or open up API access.
 const ContactBody = z.object({
-    name: ContactName,
-    phone: ContactPhone,
-    address: ContactAddress,
-    // Openprovider's contact create endpoint requires username + email
-    // (see PostMan/OP Rest API collection).
-    username: z.string().min(1),
-    email: z.string().email(),
-    // Openprovider REQUIRES a role on create — omitting it is rejected upstream
-    // as `{"code":170,"desc":"Empty type field!"}` (the server's internal name
-    // for this field is `type`). Only `tech` and `billing` are valid for the
-    // /contacts endpoint; `owner`/`admin` are rejected as "Invalid customer
-    // type". Verified live against the Openprovider API 2026-06-23.
-    role: z.enum(['tech', 'billing']),
-    company_name: z.string().optional(),
-    vat: z.string().optional(),
-    gender: z.enum(['M', 'F']).optional().describe('Accepted for older calls, has no effect'),
-    comments: z.string().optional(),
-    is_active: z.boolean().optional().describe('false blocks this account user'),
-    locale: z.string().optional(),
-    inn: z.string().optional(),
-    kpp: z.string().optional(),
-    additional_data: ContactAdditionalData.optional(),
-  });
+  name: ContactName,
+  phone: ContactPhone,
+  address: ContactAddress,
+  // Openprovider's contact create endpoint requires username + email
+  // (see PostMan/OP Rest API collection).
+  username: z.string().min(1),
+  email: z.string().email(),
+  // Openprovider REQUIRES a role on create — omitting it is rejected upstream
+  // as `{"code":170,"desc":"Empty type field!"}` (the server's internal name
+  // for this field is `type`). Only `tech` and `billing` are valid for the
+  // /contacts endpoint; `owner`/`admin` are rejected as "Invalid customer
+  // type". Verified live against the Openprovider API 2026-06-23.
+  role: z.enum(['tech', 'billing']),
+  company_name: z.string().optional(),
+  vat: z.string().optional(),
+  gender: z.enum(['M', 'F']).optional().describe('Accepted for older calls, has no effect'),
+  comments: z.string().optional(),
+  is_active: z.boolean().optional().describe('false blocks this account user'),
+  locale: z.string().optional(),
+  inn: z.string().optional(),
+  kpp: z.string().optional(),
+  additional_data: ContactAdditionalData.optional(),
+});
 export const CreateContactArgs = ContactBody;
 export type CreateContactArgs = z.infer<typeof CreateContactArgs>;
 
@@ -297,7 +304,11 @@ export type DeleteDomainArgs = z.infer<typeof DeleteDomainArgs>;
 const AuthCodeType = z
   .enum(['external', 'internal'])
   .describe('external (default), or internal for a move between two Openprovider accounts');
-const AuthCodeSending = z.string().describe('Only for .ru and .xn--p1ai: sms, email or letter. Needs OPENPROVIDER_ALLOW_WRITES=true');
+const AuthCodeSending = z
+  .string()
+  .describe(
+    'Only for .ru and .xn--p1ai: sms, email or letter. Needs OPENPROVIDER_ALLOW_WRITES=true',
+  );
 
 export const GetAuthcodeArgs = z.object({
   id: Id,
@@ -311,8 +322,20 @@ export const SuggestDomainArgs = z.object({
   tlds: z.array(z.string()).optional(),
   language: z
     .enum([
-      'eng', 'dut', 'fre', 'ger', 'hin', 'ind', 'ita',
-      'jpn', 'kor', 'chi', 'por', 'spa', 'tur', 'vie',
+      'eng',
+      'dut',
+      'fre',
+      'ger',
+      'hin',
+      'ind',
+      'ita',
+      'jpn',
+      'kor',
+      'chi',
+      'por',
+      'spa',
+      'tur',
+      'vie',
     ])
     .optional(),
   limit: numeric(z.number().int().positive().max(100)).optional(),
@@ -537,9 +560,18 @@ export const UpdateDnsZoneArgs = z
     provider: DnsProvider.optional(),
     type: z.enum(['master', 'slave']).optional(),
     master_ip: z.string().optional(),
-    secured: z.boolean().optional().describe('Not documented for updates. Check the result with get_dns_zone'),
-    dnskey: z.boolean().optional().describe('Not documented for updates. Check the result with get_dns_zone'),
-    template_name: z.string().optional().describe('Not documented for updates. Check the result with get_dns_zone'),
+    secured: z
+      .boolean()
+      .optional()
+      .describe('Not documented for updates. Check the result with get_dns_zone'),
+    dnskey: z
+      .boolean()
+      .optional()
+      .describe('Not documented for updates. Check the result with get_dns_zone'),
+    template_name: z
+      .string()
+      .optional()
+      .describe('Not documented for updates. Check the result with get_dns_zone'),
     is_spamexperts_enabled: z.boolean().optional(),
     records: z
       .object({
@@ -741,13 +773,11 @@ const SslOrderBody = z.object({
   domain_amount: numeric(z.number().int().nonnegative()).describe('Number of regular host names'),
   domain_validation_methods: z.array(DomainValidationMethod).min(1),
   enable_dns_automation: z.boolean(),
-  host_names: z
-    .array(z.string().min(1))
-    .min(1)
-    .describe('Every name the certificate covers'),
+  host_names: z.array(z.string().min(1)).min(1).describe('Every name the certificate covers'),
   organization_handle: z.string().min(1).describe('Customer handle from list_customers'),
-  period: numeric(z.number().int().positive())
-    .describe('One of the prices[].period values of the product in list_ssl_products'),
+  period: numeric(z.number().int().positive()).describe(
+    'One of the prices[].period values of the product in list_ssl_products',
+  ),
   product_id: Id.describe('Product id from list_ssl_products'),
   signature_hash_algorithm: SignatureHash,
   software_id: z
@@ -756,8 +786,9 @@ const SslOrderBody = z.object({
     .describe('From list_ssl_products with with_supported_software: true'),
   start_provision: z.boolean(),
   technical_handle: z.string().min(1).describe('Customer handle from list_customers'),
-  wildcard_domain_amount: numeric(z.number().int().nonnegative())
-    .describe('Number of wildcard host names'),
+  wildcard_domain_amount: numeric(z.number().int().nonnegative()).describe(
+    'Number of wildcard host names',
+  ),
 });
 
 export const CreateSslOrderArgs = SslOrderBody;
@@ -905,21 +936,23 @@ export const CreateCustomerArgs = z.object({
 export type CreateCustomerArgs = z.infer<typeof CreateCustomerArgs>;
 
 // Update: handle (path) + partial body (everything else optional; username NOT updatable)
-export const UpdateCustomerArgs = z.object({
-  handle: z.string().min(1),
-  email: z.string().min(1).optional(),
-  name: CustomerName.partial().optional(),
-  address: CustomerAddress.partial().optional(),
-  phone: CustomerPhone.partial().optional(),
-  fax: CustomerFax.optional(),
-  tags: z.array(CustomerTag).optional(),
-  company_name: z.string().optional(),
-  comments: z.string().optional(),
-  locale: z.string().optional(),
-  vat: z.string().optional(),
-  additional_data: z.record(z.string(), z.unknown()).optional(),
-  extension_additional_data: z.array(ExtensionAdditionalData).optional(),
-}).refine(...changesSomething('handle'));
+export const UpdateCustomerArgs = z
+  .object({
+    handle: z.string().min(1),
+    email: z.string().min(1).optional(),
+    name: CustomerName.partial().optional(),
+    address: CustomerAddress.partial().optional(),
+    phone: CustomerPhone.partial().optional(),
+    fax: CustomerFax.optional(),
+    tags: z.array(CustomerTag).optional(),
+    company_name: z.string().optional(),
+    comments: z.string().optional(),
+    locale: z.string().optional(),
+    vat: z.string().optional(),
+    additional_data: z.record(z.string(), z.unknown()).optional(),
+    extension_additional_data: z.array(ExtensionAdditionalData).optional(),
+  })
+  .refine(...changesSomething('handle'));
 export type UpdateCustomerArgs = z.infer<typeof UpdateCustomerArgs>;
 
 // ---------------------------------------------------------------------------
@@ -1085,8 +1118,9 @@ export type ListPleskLicensesArgs = z.infer<typeof ListPleskLicensesArgs>;
 
 const PleskLicenseBody = z.object({
   items: z.array(z.string().min(1)).min(1).describe('SKUs from list_license_items'),
-  period: numeric(z.number().int().positive())
-    .describe('Billing period, not necessarily years. Compare list_plesk_licenses or ask the user'),
+  period: numeric(z.number().int().positive()).describe(
+    'Billing period, not necessarily years. Compare list_plesk_licenses or ask the user',
+  ),
   ip_address_binding: z.string().min(1),
   title: z.string().min(1),
   attached_keys: z.array(z.unknown()).optional(),
