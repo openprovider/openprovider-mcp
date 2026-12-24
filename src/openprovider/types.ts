@@ -355,7 +355,9 @@ export type ResetAuthcodeArgs = z.infer<typeof ResetAuthcodeArgs>;
 
 export const ApproveTransferArgs = z.object({
   id: Id,
-  approve: z.union([z.literal(0), z.literal(1)]).describe('1 approves the transfer, 0 rejects it'),
+  approve: z
+    .literal([0, 1], { error: 'send 1 to approve the transfer or 0 to reject it' })
+    .describe('1 approves the transfer, 0 rejects it'),
   auth_code: z.string().optional(),
   domain: CheckedDomain.optional(),
   registrar_tag: z.string().optional().describe('Required for .uk'),
@@ -483,7 +485,13 @@ const NsGroupMember = z.object({
 export const ZoneNameArg = z.object({ name: z.string().min(1) });
 export type ZoneNameArg = z.infer<typeof ZoneNameArg>;
 
-export const NameserverNameArg = z.object({ name: z.string().min(1) });
+export const NameserverNameArg = z.object({
+  name: z
+    .string()
+    .min(1)
+    // /dns/nameservers/groups is the list of groups, not a name server.
+    .refine((name) => name.toLowerCase() !== 'groups', { message: 'is not a name server' }),
+});
 export type NameserverNameArg = z.infer<typeof NameserverNameArg>;
 
 export const NsGroupNameArg = z.object({ ns_group: z.string().min(1) });
@@ -742,12 +750,14 @@ const DomainValidationMethod = z.object({
  */
 export function normalizePemCsr(input: string): string {
   const unescaped = input.replace(/\\r\\n|\\n/g, '\n').trim();
-  const m = unescaped.match(
-    /-----BEGIN ((?:NEW )?CERTIFICATE REQUEST)-----([\s\S]*?)-----END \1-----/,
-  );
-  if (!m) return unescaped;
-  const label = m[1];
-  const body = (m[2] ?? '').replace(/\s+/g, '');
+  const label = unescaped.includes('-----BEGIN NEW CERTIFICATE REQUEST-----')
+    ? 'NEW CERTIFICATE REQUEST'
+    : 'CERTIFICATE REQUEST';
+  const begin = `-----BEGIN ${label}-----`;
+  const from = unescaped.indexOf(begin);
+  const to = unescaped.indexOf(`-----END ${label}-----`, from + begin.length);
+  if (from === -1 || to === -1) return unescaped;
+  const body = unescaped.slice(from + begin.length, to).replace(/\s+/g, '');
   const wrapped = body.replace(/.{1,64}/g, '$&\n').trimEnd();
   return `-----BEGIN ${label}-----\n${wrapped}\n-----END ${label}-----`;
 }
@@ -756,6 +766,7 @@ export function normalizePemCsr(input: string): string {
 const PemCsrString = z
   .string()
   .min(1)
+  .max(16_384)
   .refine((pem) => !/PRIVATE KEY/.test(pem), {
     message: 'contains a private key. Send only the CERTIFICATE REQUEST block',
   })

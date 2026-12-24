@@ -4,12 +4,13 @@ import {
   OpenproviderRateLimitError,
   OpenproviderUnavailableError,
   OpenproviderClientError,
+  isRefusal,
   mapOpenproviderError,
   type UpstreamErrorInfo,
   opEnvelope,
 } from './errors.js';
 import { callContext } from '../call-context.js';
-import { redactSensitive } from '../observability/redact.js';
+import { REDACTED, redactSensitive } from '../observability/redact.js';
 import { omitKeys, stripDomainSecrets } from './redact-response.js';
 import {
   CheckDomainArgs,
@@ -286,6 +287,23 @@ const NOT_SENT = new Set([
  */
 const SAFE_POST_PATHS = new Set(['/domains/check', '/domains/suggest-name', '/ssl/csr/decode']);
 
+/**
+ * A name inside a URL path. Empty or '..' would leave the endpoint the call is meant
+ * for, and a decoded slash would add to it. Zone names can hold a slash (reverse DNS).
+ */
+function pathSegment(name: string, mayHoldSlash = false): string {
+  if (/^\.{0,2}$/.test(name) || (mayHoldSlash ? /\\/ : /[/\\]/).test(name)) {
+    throw new OpenproviderClientError(`${JSON.stringify(name)} is not a valid name.`, 400);
+  }
+  return encodeURIComponent(name);
+}
+
+/** Registries define these fields, and many of them identify a person. */
+function withoutRegistryFields(body: unknown): unknown {
+  if (typeof body !== 'object' || body === null || !('additional_data' in body)) return body;
+  return { ...body, additional_data: REDACTED };
+}
+
 function isSafeToRepeat(method: string, path: string): boolean {
   // With a sending_type Openprovider texts, emails or posts the code to the owner.
   if (/\/authcode\?.*\bsending_type=/.test(path)) return false;
@@ -393,8 +411,12 @@ export function createOpenproviderClient(
     body?: unknown,
     extraHeaders?: Record<string, string>,
     timeoutMs: number = requestTimeoutMs,
+    /** False for bodies with someone's name, address, phone, email or account name. */
+    logBody = true,
   ): Promise<unknown> {
     const safeToRepeat = isSafeToRepeat(method, path);
+    // A search can carry someone's name or email address, so logs get the path alone.
+    const loggedPath = path.split('?')[0] ?? path;
     let bearer = token;
     let tokenRefreshed = false;
     let rateLimitRetries = 0;
@@ -429,7 +451,8 @@ export function createOpenproviderClient(
       // Redacted view of the outgoing body for logging.  redactSensitive strips
       // keys like `password`, `client_secret`, `contact.password` (see
       // src/observability/redact.ts).  GET requests have no body.
-      const requestBody = body !== undefined ? redactSensitive(body) : undefined;
+      const requestBody =
+        body !== undefined && logBody ? withoutRegistryFields(redactSensitive(body)) : undefined;
       // Pre-flight log so the exact request being sent is visible *before* the
       // response — useful when the call hangs / times out and there is no
       // post-response log to look at.
@@ -438,8 +461,8 @@ export function createOpenproviderClient(
           event: 'op_request_sending',
           method,
           baseUrl,
-          path,
-          url: `${baseUrl}${path}`,
+          path: loggedPath,
+          url: `${baseUrl}${loggedPath}`,
           requestBody,
         },
         'openprovider request',
@@ -478,7 +501,7 @@ export function createOpenproviderClient(
                 event: 'op_request_retry',
                 method,
                 baseUrl,
-                path,
+                path: loggedPath,
                 requestBody,
                 status: res.status,
                 opCode,
@@ -496,8 +519,8 @@ export function createOpenproviderClient(
               event: 'op_request_failed',
               method,
               baseUrl,
-              path,
-              url: `${baseUrl}${path}`,
+              path: loggedPath,
+              url: `${baseUrl}${loggedPath}`,
               requestBody,
               status: res.status,
               opCode,
@@ -530,7 +553,7 @@ export function createOpenproviderClient(
                 event: 'op_request_rate_limited',
                 method,
                 baseUrl,
-                path,
+                path: loggedPath,
                 requestBody,
                 attempt: rateLimitRetries,
                 retryAfterMs: wait,
@@ -546,8 +569,8 @@ export function createOpenproviderClient(
               event: 'op_request_failed',
               method,
               baseUrl,
-              path,
-              url: `${baseUrl}${path}`,
+              path: loggedPath,
+              url: `${baseUrl}${loggedPath}`,
               requestBody,
               status: 429,
               durationMs,
@@ -569,8 +592,8 @@ export function createOpenproviderClient(
               event: 'op_request_failed',
               method,
               baseUrl,
-              path,
-              url: `${baseUrl}${path}`,
+              path: loggedPath,
+              url: `${baseUrl}${loggedPath}`,
               requestBody,
               status: 401,
               durationMs,
@@ -592,8 +615,8 @@ export function createOpenproviderClient(
               event: 'op_request_failed',
               method,
               baseUrl,
-              path,
-              url: `${baseUrl}${path}`,
+              path: loggedPath,
+              url: `${baseUrl}${loggedPath}`,
               requestBody,
               status: res.status,
               opCode,
@@ -610,7 +633,7 @@ export function createOpenproviderClient(
             event: 'op_request_ok',
             method,
             baseUrl,
-            path,
+            path: loggedPath,
             requestBody,
             status: res.status,
             durationMs,
@@ -628,7 +651,7 @@ export function createOpenproviderClient(
         }
         if (payload === null || typeof payload !== 'object') {
           throw new OpenproviderUnavailableError(
-            `Openprovider answered ${method} ${path} with something other than JSON.${outcomeNote}`,
+            `Openprovider answered ${method} ${loggedPath} with something other than JSON.${outcomeNote}`,
             safeToRepeat ? 'upstream_error' : 'outcome_unknown',
           );
         }
@@ -671,8 +694,8 @@ export function createOpenproviderClient(
             event: 'op_request_network_error',
             method,
             baseUrl,
-            path,
-            url: `${baseUrl}${path}`,
+            path: loggedPath,
+            url: `${baseUrl}${loggedPath}`,
             aborted: timedOut,
             durationMs: Date.now() - startedAt,
             err: detail,
@@ -681,8 +704,8 @@ export function createOpenproviderClient(
         );
         throw new OpenproviderUnavailableError(
           timedOut
-            ? `openprovider request timed out after ${timeoutMs}ms (${method} ${path}).${outcomeNote}`
-            : `openprovider connection error (${method} ${path}): ${detail}.${notSent ? '' : outcomeNote}`,
+            ? `openprovider request timed out after ${timeoutMs}ms (${method} ${loggedPath}).${outcomeNote}`
+            : `openprovider connection error (${method} ${loggedPath}): ${detail}.${notSent ? '' : outcomeNote}`,
           safeToRepeat || notSent ? 'openprovider_unreachable' : 'outcome_unknown',
         );
       } finally {
@@ -770,12 +793,12 @@ export function createOpenproviderClient(
       // `id` is in the path; send only the remaining fields as body.
       const bodyArgs = Object.fromEntries(Object.entries(parsed).filter(([k]) => k !== 'id'));
       const body = await request('PUT', `/domains/${id}`, token, bodyArgs, headers);
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     async createContact(token, args, idempotencyKey) {
       const parsed = CreateContactArgs.parse(args);
       const headers = idempotencyKey ? { 'x-idempotency-key': idempotencyKey } : undefined;
-      const body = await request('POST', '/contacts', token, parsed, headers);
+      const body = await request('POST', '/contacts', token, parsed, headers, undefined, false);
       return unwrap(body);
     },
     async updateContact(token, id, args, idempotencyKey) {
@@ -783,7 +806,7 @@ export function createOpenproviderClient(
       const headers = idempotencyKey ? { 'x-idempotency-key': idempotencyKey } : undefined;
       // `id` is in the path; send only the remaining fields as body.
       const bodyArgs = Object.fromEntries(Object.entries(parsed).filter(([k]) => k !== 'id'));
-      const body = await request('PUT', `/contacts/${id}`, token, bodyArgs, headers);
+      const body = await request('PUT', `/contacts/${id}`, token, bodyArgs, headers, undefined, false);
       return unwrap(body);
     },
     async deleteContact(token, id, idempotencyKey) {
@@ -810,16 +833,16 @@ export function createOpenproviderClient(
       const parsed = ApproveTransferArgs.parse(args);
       await assertDomainId(token, parsed.id, parsed.domain);
       const body = await request('POST', `/domains/${parsed.id}/transfer/approve`, token, parsed);
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     async sendFoa1DomainTransfer(token, id) {
       const body = await request('POST', `/domains/${id}/transfer/send-foa1`, token, { id });
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     async deleteDomain(token, args) {
       const { id, domain } = DeleteDomainArgs.parse(args);
       await assertDomainId(token, id, domain);
-      return unwrap(await request('DELETE', `/domains/${id}`, token));
+      return stripDomainSecrets(unwrap(await request('DELETE', `/domains/${id}`, token)));
     },
     async restartDomainOperation(token, args) {
       const parsed = RestartDomainOperationArgs.parse(args);
@@ -830,7 +853,7 @@ export function createOpenproviderClient(
         token,
         parsed,
       );
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     async renewDomain(token, args) {
       const parsed = RenewDomainArgs.parse(args);
@@ -843,7 +866,7 @@ export function createOpenproviderClient(
         undefined,
         slowWriteTimeoutMs,
       );
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     async transferDomain(token, args) {
       const parsed = TransferDomainArgs.parse(args);
@@ -871,6 +894,12 @@ export function createOpenproviderClient(
     },
     async restoreDomain(token, args) {
       const parsed = RestoreDomainArgs.parse(args);
+      try {
+        await assertDomainId(token, parsed.id, parsed.domain);
+      } catch (err) {
+        // A deleted domain may no longer be readable by its id. Openprovider then decides.
+        if (!isRefusal(err) || err.code === 'domain_mismatch') throw err;
+      }
       const body = await request(
         'POST',
         `/domains/${parsed.id}/restore`,
@@ -879,7 +908,7 @@ export function createOpenproviderClient(
         undefined,
         slowWriteTimeoutMs,
       );
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     // DNS reads
     async listDnsZones(token, args) {
@@ -888,12 +917,12 @@ export function createOpenproviderClient(
     },
     async getDnsZone(token, args) {
       const { name, ...query } = GetDnsZoneArgs.parse(args);
-      const path = `/dns/zones/${encodeURIComponent(name)}${toQuery(query)}`;
+      const path = `/dns/zones/${pathSegment(name, true)}${toQuery(query)}`;
       return unwrap(await request('GET', path, token));
     },
     async listDnsZoneRecords(token, args) {
       const { name, ...query } = ListDnsZoneRecordsArgs.parse(args);
-      const path = `/dns/zones/${encodeURIComponent(name)}/records${toQuery(query)}`;
+      const path = `/dns/zones/${pathSegment(name, true)}/records${toQuery(query)}`;
       return unwrap(await request('GET', path, token));
     },
     async listNameservers(token, args) {
@@ -901,7 +930,7 @@ export function createOpenproviderClient(
       return unwrap(await request('GET', `/dns/nameservers${query}`, token));
     },
     async getNameserver(token, name) {
-      const b = await request('GET', `/dns/nameservers/${encodeURIComponent(name)}`, token);
+      const b = await request('GET', `/dns/nameservers/${pathSegment(name)}`, token);
       return unwrap(b);
     },
     async listNsGroups(token, args) {
@@ -911,7 +940,7 @@ export function createOpenproviderClient(
     async getNsGroup(token, nsGroup) {
       const b = await request(
         'GET',
-        `/dns/nameservers/groups/${encodeURIComponent(nsGroup)}`,
+        `/dns/nameservers/groups/${pathSegment(nsGroup)}`,
         token,
       );
       return unwrap(b);
@@ -952,7 +981,7 @@ export function createOpenproviderClient(
           record: relativeRecordNames(name, [u.record])?.[0],
         })),
       };
-      const b = await request('PUT', `/dns/zones/${encodeURIComponent(name)}`, token, {
+      const b = await request('PUT', `/dns/zones/${pathSegment(name, true)}`, token, {
         ...parsed,
         records,
       });
@@ -967,7 +996,7 @@ export function createOpenproviderClient(
       const parsed = UpdateNameserverArgs.parse(args);
       const b = await request(
         'PUT',
-        `/dns/nameservers/${encodeURIComponent(parsed.name)}`,
+        `/dns/nameservers/${pathSegment(parsed.name)}`,
         token,
         parsed,
       );
@@ -982,7 +1011,7 @@ export function createOpenproviderClient(
       const parsed = UpdateNsGroupArgs.parse(args);
       const b = await request(
         'PUT',
-        `/dns/nameservers/groups/${encodeURIComponent(parsed.ns_group)}`,
+        `/dns/nameservers/groups/${pathSegment(parsed.ns_group)}`,
         token,
         parsed,
       );
@@ -1001,17 +1030,17 @@ export function createOpenproviderClient(
     // DNS deletes
     async deleteDnsZone(token, args) {
       const { name, ...query } = DeleteDnsZoneArgs.parse(args);
-      const path = `/dns/zones/${encodeURIComponent(name)}${toQuery(query)}`;
+      const path = `/dns/zones/${pathSegment(name, true)}${toQuery(query)}`;
       return unwrap(await request('DELETE', path, token));
     },
     async deleteNameserver(token, name) {
-      const b = await request('DELETE', `/dns/nameservers/${encodeURIComponent(name)}`, token);
+      const b = await request('DELETE', `/dns/nameservers/${pathSegment(name)}`, token);
       return unwrap(b);
     },
     async deleteNsGroup(token, nsGroup) {
       const b = await request(
         'DELETE',
-        `/dns/nameservers/groups/${encodeURIComponent(nsGroup)}`,
+        `/dns/nameservers/groups/${pathSegment(nsGroup)}`,
         token,
       );
       return unwrap(b);
@@ -1027,7 +1056,7 @@ export function createOpenproviderClient(
     },
     async getTld(token, args) {
       const { name, ...query } = GetTldArgs.parse(args);
-      const path = `/tlds/${encodeURIComponent(name.replace(/^\./, ''))}${toQuery(query)}`;
+      const path = `/tlds/${pathSegment(name.replace(/^\./, ''))}${toQuery(query)}`;
       return unwrap(await request('GET', path, token));
     },
     async getDomainPrice(token, args) {
@@ -1093,7 +1122,7 @@ export function createOpenproviderClient(
     // SSL writes
     async createSslOrder(token, args) {
       const parsed = CreateSslOrderArgs.parse(args);
-      const b = await request('POST', '/ssl/orders', token, parsed, undefined, slowWriteTimeoutMs);
+      const b = await request('POST', '/ssl/orders', token, parsed, undefined, slowWriteTimeoutMs, false);
       return unwrap(b);
     },
     async renewSslOrder(token, args) {
@@ -1105,6 +1134,7 @@ export function createOpenproviderClient(
         parsed,
         undefined,
         slowWriteTimeoutMs,
+        false,
       );
       return unwrap(b);
     },
@@ -1117,6 +1147,7 @@ export function createOpenproviderClient(
         parsed,
         undefined,
         slowWriteTimeoutMs,
+        false,
       );
       return unwrap(b);
     },
@@ -1128,7 +1159,7 @@ export function createOpenproviderClient(
     async updateSslOrder(token, args) {
       const { product_id, period, domain_amount, wildcard_domain_amount, ...changes } =
         UpdateSslOrderArgs.parse(args);
-      const b = await request('PUT', `/ssl/orders/${changes.id}`, token, changes);
+      const b = await request('PUT', `/ssl/orders/${changes.id}`, token, changes, undefined, undefined, false);
       const fixed = { product_id, period, domain_amount, wildcard_domain_amount };
       const ignored = Object.entries(fixed).filter(([, v]) => v !== undefined);
       if (ignored.length > 0) {
@@ -1141,7 +1172,7 @@ export function createOpenproviderClient(
     },
     async updateSslApproverEmail(token, args) {
       const parsed = UpdateSslApproverEmailArgs.parse(args);
-      const b = await request('PUT', `/ssl/orders/${parsed.id}/approver-email`, token, parsed);
+      const b = await request('PUT', `/ssl/orders/${parsed.id}/approver-email`, token, parsed, undefined, undefined, false);
       return unwrap(b);
     },
     async resendSslApproverEmail(token, args) {
@@ -1156,12 +1187,12 @@ export function createOpenproviderClient(
     },
     async createCsr(token, args) {
       const parsed = CreateCsrArgs.parse(args);
-      const b = await request('POST', '/ssl/csr', token, parsed);
+      const b = await request('POST', '/ssl/csr', token, parsed, undefined, undefined, false);
       return unwrap(b);
     },
     async decodeCsr(token, args) {
       const parsed = DecodeCsrArgs.parse(args);
-      const b = await request('POST', '/ssl/csr/decode', token, parsed);
+      const b = await request('POST', '/ssl/csr/decode', token, parsed, undefined, undefined, false);
       return unwrap(b);
     },
     async createSslOtpToken(token, args) {
@@ -1175,26 +1206,29 @@ export function createOpenproviderClient(
       return unwrap(await request('GET', `/customers${query}`, token));
     },
     async getCustomer(token, handle) {
-      const b = await request('GET', `/customers/${encodeURIComponent(handle)}`, token);
+      const b = await request('GET', `/customers/${pathSegment(handle)}`, token);
       return unwrap(b);
     },
     async createCustomer(token, args) {
       const parsed = CreateCustomerArgs.parse(args);
-      const b = await request('POST', '/customers', token, parsed);
+      const b = await request('POST', '/customers', token, parsed, undefined, undefined, false);
       return unwrap(b);
     },
     async updateCustomer(token, args) {
       const parsed = UpdateCustomerArgs.parse(args);
       const b = await request(
         'PUT',
-        `/customers/${encodeURIComponent(parsed.handle)}`,
+        `/customers/${pathSegment(parsed.handle)}`,
         token,
         parsed,
+        undefined,
+        undefined,
+        false,
       );
       return unwrap(b);
     },
     async deleteCustomer(token, handle) {
-      const b = await request('DELETE', `/customers/${encodeURIComponent(handle)}`, token);
+      const b = await request('DELETE', `/customers/${pathSegment(handle)}`, token);
       return unwrap(b);
     },
     // Email template methods
@@ -1223,12 +1257,12 @@ export function createOpenproviderClient(
     },
     async startEmailVerification(token, args) {
       const parsed = StartEmailVerificationArgs.parse(args);
-      const b = await request('POST', '/customers/verifications/emails/start', token, parsed);
+      const b = await request('POST', '/customers/verifications/emails/start', token, parsed, undefined, undefined, false);
       return unwrap(b);
     },
     async restartEmailVerification(token, args) {
       const { handle: _notSent, ...body } = RestartEmailVerificationArgs.parse(args);
-      const b = await request('POST', '/customers/verifications/emails/restart', token, body);
+      const b = await request('POST', '/customers/verifications/emails/restart', token, body, undefined, undefined, false);
       return unwrap(b);
     },
     // EasyDmarc methods
@@ -1267,33 +1301,33 @@ export function createOpenproviderClient(
     async getSpamExpertsDomain(token, args) {
       const { domain_name, bundle } = SpamExpertsDomainArg.parse(args);
       // with_records brings the destinations and aliases that an update must send back.
-      const path = `/spam-expert/domains/${encodeURIComponent(domain_name)}${toQuery({ with_records: true, bundle })}`;
+      const path = `/spam-expert/domains/${pathSegment(domain_name)}${toQuery({ with_records: true, bundle })}`;
       return omitKeys(unwrap(await request('GET', path, token)), SPAM_FILTER_PASSWORDS);
     },
     async spamExpertsLoginUrl(token, args) {
       const parsed = SpamExpertsLoginUrlArgs.parse(args);
-      const b = await request('POST', '/spam-expert/generate-login-url', token, parsed);
+      const b = await request('POST', '/spam-expert/generate-login-url', token, parsed, undefined, undefined, false);
       return unwrap(b);
     },
     async createSpamExpertsDomain(token, args) {
       const parsed = CreateSpamExpertsDomainArgs.parse(args);
       const b = await request('POST', '/spam-expert/domains', token, parsed);
-      return unwrap(b);
+      return omitKeys(unwrap(b), SPAM_FILTER_PASSWORDS);
     },
     async updateSpamExpertsDomain(token, args) {
       const parsed = UpdateSpamExpertsDomainArgs.parse(args);
       const b = await request(
         'PUT',
-        `/spam-expert/domains/${encodeURIComponent(parsed.domain_name)}`,
+        `/spam-expert/domains/${pathSegment(parsed.domain_name)}`,
         token,
         parsed,
       );
-      return unwrap(b);
+      return omitKeys(unwrap(b), SPAM_FILTER_PASSWORDS);
     },
     async deleteSpamExpertsDomain(token, args) {
       const { domain_name, bundle } = SpamExpertsDomainArg.parse(args);
-      const path = `/spam-expert/domains/${encodeURIComponent(domain_name)}${toQuery({ bundle })}`;
-      return unwrap(await request('DELETE', path, token));
+      const path = `/spam-expert/domains/${pathSegment(domain_name)}${toQuery({ bundle })}`;
+      return omitKeys(unwrap(await request('DELETE', path, token)), SPAM_FILTER_PASSWORDS);
     },
     // License methods
     async listLicensePrices(token, args) {
@@ -1333,7 +1367,7 @@ export function createOpenproviderClient(
       const parsed = ResetPleskHwidArgs.parse(args);
       const b = await request(
         'POST',
-        `/licenses/hwids/reset/${encodeURIComponent(parsed.product)}/${parsed.key_id}`,
+        `/licenses/hwids/reset/${pathSegment(parsed.product)}/${parsed.key_id}`,
         token,
         parsed,
       );

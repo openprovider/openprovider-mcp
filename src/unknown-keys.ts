@@ -10,8 +10,8 @@ import { z, type ZodTypeAny } from 'zod';
  *
  * Nested objects and arrays are checked too, so records.replace on
  * update_dns_zone is refused instead of dropped. Records and schemas that accept
- * extra keys are left alone. Wrappers (`.refine`, `.transform`, `.optional`,
- * `.default`) are unwrapped to reach the schema underneath.
+ * extra keys are left alone. Wrappers (`.transform`, `.optional`, `.default`)
+ * are unwrapped to reach the schema underneath.
  */
 export interface UnknownKeysReport {
   unknown: string[];
@@ -30,14 +30,36 @@ export class UnknownKeysError extends Error {
 function unwrap(schema: ZodTypeAny): ZodTypeAny {
   let s = schema;
   for (;;) {
-    if (s instanceof z.ZodEffects) s = s.innerType() as ZodTypeAny;
-    else if (s instanceof z.ZodOptional || s instanceof z.ZodNullable) s = s.unwrap() as ZodTypeAny;
-    else if (s instanceof z.ZodDefault) s = s.removeDefault() as ZodTypeAny;
-    else return s;
+    // A transform is a pipe out of the schema, a preprocess is a pipe into it.
+    if (s instanceof z.ZodPipe) {
+      s = (s.in instanceof z.ZodTransform ? s.out : s.in) as ZodTypeAny;
+    } else if (
+      s instanceof z.ZodOptional ||
+      s instanceof z.ZodNullable ||
+      s instanceof z.ZodDefault
+    ) {
+      s = s.unwrap() as ZodTypeAny;
+    } else return s;
   }
 }
 
-/** Reports the outermost object that holds undeclared keys, or null when there is none. */
+const DEFAULT_MAX_ITEMS = 5000;
+
+/** The only place that reads the limit of a list from Zod's internals. */
+function maxItems(list: z.ZodArray<ZodTypeAny>): number {
+  const limits = (list._zod.def.checks ?? []).flatMap(({ _zod: { def } }) => {
+    if (def.check === 'max_length') return [(def as z.core.$ZodCheckMaxLengthDef).maximum];
+    if (def.check === 'length_equals') return [(def as z.core.$ZodCheckLengthEqualsDef).length];
+    return [];
+  });
+  return limits.length ? Math.min(...limits) : DEFAULT_MAX_ITEMS;
+}
+
+/**
+ * Reports the outermost object that holds undeclared keys, or null when there is none.
+ * Throws a ZodError for a list that is too long, because Zod would check every item
+ * and report each one.
+ */
 export function findUnknownKeys(
   schema: ZodTypeAny,
   args: unknown,
@@ -46,6 +68,19 @@ export function findUnknownKeys(
   const s = unwrap(schema);
   if (s instanceof z.ZodArray) {
     if (!Array.isArray(args)) return null;
+    const maximum = maxItems(s as z.ZodArray<ZodTypeAny>);
+    if (args.length > maximum) {
+      throw new z.ZodError([
+        {
+          code: 'too_big',
+          origin: 'array',
+          maximum,
+          inclusive: true,
+          path: path.split('.').slice(0, -1),
+          message: `at most ${maximum} items`,
+        },
+      ]);
+    }
     for (const [i, item] of args.entries()) {
       const report = findUnknownKeys(s.element as ZodTypeAny, item, `${path}${i}.`);
       if (report) return report;
@@ -55,7 +90,8 @@ export function findUnknownKeys(
   if (!(s instanceof z.ZodObject)) return null;
   if (typeof args !== 'object' || args === null || Array.isArray(args)) return null;
   const shape = s.shape as Record<string, ZodTypeAny>;
-  if (s._def.unknownKeys === 'strip') {
+  // No catchall means undeclared keys are dropped.
+  if (s.def.catchall === undefined) {
     const unknown = Object.keys(args).filter((k) => !Object.hasOwn(shape, k));
     if (unknown.length > 0) {
       return {

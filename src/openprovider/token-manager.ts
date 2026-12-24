@@ -52,7 +52,7 @@ const DEFAULT_RETRY_BACKOFF_MS = [250, 1000, 4000];
 const DEFAULT_LOGIN_TIMEOUT_MS = 30_000;
 const INVALID_CREDENTIALS =
   'Openprovider rejected the username or password. Check OPENPROVIDER_USERNAME and OPENPROVIDER_PASSWORD in the MCP client configuration and restart the server.';
-/** How long a refused login is remembered, so a list of calls does not become a list of bad logins. */
+/** How long a refused login or a rejected new token is remembered, so a list of calls does not become a list of bad logins. */
 const REFUSED_LOGIN_TTL_MS = 60_000;
 /** Openprovider's own block after too many calls. */
 const RATE_LIMIT_BLOCK_MS = 5 * 60_000;
@@ -213,6 +213,8 @@ export function createOpenproviderTokenManager(
   }
 
   const refused = new Map<string, { error: Error; until: number }>();
+  /** The token that replaced a rejected one. */
+  const renewed = new Map<string, { token: string; until: number }>();
 
   /** True when logging in again with the same credentials cannot help. */
   function isRefusal(err: unknown): err is Error {
@@ -251,8 +253,16 @@ export function createOpenproviderTokenManager(
     async refresh(tenantId, rejectedToken) {
       const cached = await config.cache.get(tenantId);
       if (cached && cached.token !== rejectedToken) return cached.token;
+      const last = renewed.get(tenantId);
+      if (last?.token === rejectedToken && last.until > Date.now()) {
+        throw new OpenproviderAuthError(
+          'Openprovider accepts the login of this account but rejects the new session. Check that this API user is active and allowed to use the API. The next login is tried in a minute.',
+        );
+      }
       await config.cache.clear(tenantId);
-      return loginOnce(tenantId);
+      const token = await loginOnce(tenantId);
+      renewed.set(tenantId, { token, until: Date.now() + REFUSED_LOGIN_TTL_MS });
+      return token;
     },
     async invalidate(tenantId) {
       await config.cache.clear(tenantId);

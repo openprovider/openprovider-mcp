@@ -27,7 +27,7 @@ const ENDPOINTS = {
   renew_domain: 'POST /domains/1000/renew',
   transfer_domain: 'POST /domains/transfer',
   trade_domain: 'POST /domains/trade',
-  restore_domain: 'POST /domains/1/restore',
+  restore_domain: 'POST /domains/1000/restore',
   list_dns_zones: 'GET /dns/zones',
   get_dns_zone: 'GET /dns/zones/example',
   list_dns_zone_records: 'GET /dns/zones/example/records',
@@ -112,6 +112,7 @@ const CHECKS_ID = [
   'reset_domain_authcode',
   'approve_domain_transfer',
   'restart_domain_operation',
+  'restore_domain',
 ];
 
 /** Fields that are accepted but do not reach Openprovider. */
@@ -281,10 +282,34 @@ test('contacts that come from the registry are not replaced by the owner', async
 });
 
 test('secrets and identity numbers stay out of results', async () => {
+  const SPAM_FILTER = {
+    destinations: [{ hostname: 'mx.a.com', port: 25 }],
+    products: { archiving: false, incoming: true, outgoing: false },
+  };
   const cases = [
     ['list_domains', {}, null],
     ['register_domain', { domain: { name: 'a', extension: 'com' }, period: 1, owner_handle: 'X' },
       ['POST /domains', { id: 1, auth_code: 'SECRET' }]],
+    ['update_domain', { id: 1000, autorenew: 'on' },
+      ['PUT /domains/1000', { id: 1000, auth_code: 'SECRET' }]],
+    ['renew_domain', { id: 1000, period: 1 },
+      ['POST /domains/1000/renew', { id: 1000, auth_code: 'SECRET' }]],
+    ['restore_domain', { id: 1000, domain: { name: 'example0', extension: 'com' } },
+      ['POST /domains/1000/restore', { id: 1000, auth_code: 'SECRET' }]],
+    ['restart_domain_operation', { id: 1000 },
+      ['POST /domains/1000/last-operation/restart', { id: 1000, auth_code: 'SECRET' }]],
+    ['approve_domain_transfer', { id: 1000, approve: 1 },
+      ['POST /domains/1000/transfer/approve', { id: 1000, auth_code: 'SECRET' }]],
+    ['send_foa1_domain_transfer', { id: 1000 },
+      ['POST /domains/1000/transfer/send-foa1', { id: 1000, auth_code: 'SECRET' }]],
+    ['delete_domain', { id: 1000 },
+      ['DELETE /domains/1000', { id: 1000, auth_code: 'SECRET' }]],
+    ['delete_spam_experts_domain', { domain_name: 'a.com' },
+      ['DELETE /spam-expert/domains/a.com', { id: 1, destinations: [{ smtp_password: 'SECRET' }] }]],
+    ['create_spam_experts_domain', { domain_name: 'a.com', ...SPAM_FILTER },
+      ['POST /spam-expert/domains', { id: 1, destinations: [{ smtp_password: 'SECRET' }] }]],
+    ['update_spam_experts_domain', { domain_name: 'a.com', ...SPAM_FILTER },
+      ['PUT /spam-expert/domains/a.com', { id: 1, destinations: [{ user_password: 'SECRET' }] }]],
     ['get_spam_experts_domain', { domain_name: 'a.com' },
       ['GET /spam-expert/domains/a.com', { id: 1, destinations: [{ smtp_password: 'SECRET' }] }]],
     ['list_plesk_licenses', {},
@@ -345,4 +370,48 @@ test('an availability check survives odd rows and never shows an unknown price a
     { domain: 'a.com', status: 'free', price: { reseller: { price: 8.5, currency: 'USD' } } },
     { domain: 'b.com', status: 'active', reason: 'in use' },
   ]);
+});
+
+/** Calls a tool that has to be refused without anything reaching Openprovider. */
+async function refused(name, args) {
+  h.mock.reset();
+  const result = await h.call(name, args);
+  assert.ok(result.failed, `${name} was not refused: ${result.text}`);
+  assert.equal(h.mock.requests.length, 0, `${name} sent a request`);
+  return result.text;
+}
+
+test('a name that would change the path of a request is refused', async () => {
+  for (const name of ['.', '..', 'a/b']) {
+    assert.match(await refused('delete_nameserver', { name }), /is not a valid name/);
+  }
+  assert.match(await refused('delete_ns_group', { ns_group: '..' }), /is not a valid name/);
+  assert.match(await refused('get_dns_zone', { name: '..' }), /is not a valid name/);
+});
+
+test('the name of the group list is not taken for a nameserver', async () => {
+  assert.match(await refused('delete_nameserver', { name: 'Groups' }), /name: is not a name server/);
+});
+
+test('an oversized CSR is refused', async () => {
+  assert.match(await refused('decode_csr', { csr: 'A'.repeat(16_385) }), /^Error \(validation_failed\).*csr: /);
+});
+
+test('a list that is too long is reported once, not item by item', async () => {
+  const domains = Array.from({ length: 1000 }, () => ({ bad: true }));
+  assert.equal(
+    await refused('check_domain', { domains }),
+    'Error (validation_failed): Invalid arguments — domains: at most 15 items',
+  );
+});
+
+test('a transfer answer other than 0 or 1 says what to send', async () => {
+  assert.match(
+    await refused('approve_domain_transfer', { id: 1000, approve: 2 }),
+    /approve: send 1 to approve the transfer or 0 to reject it/,
+  );
+});
+
+test('an id too large to be exact is refused, not rounded', async () => {
+  assert.match(await refused('get_domain', { id: '9007199254740993' }), /^Error \(validation_failed\).*id: /);
 });

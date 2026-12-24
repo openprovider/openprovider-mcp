@@ -44,12 +44,6 @@ Out of scope:
   impact, unsupported by a concrete attack scenario
 - automated scanner output submitted without a validated, reproducible finding
 
-## Known advisory
-
-`npm audit` on a clone reports zod 3 for memory use on very large collections.
-The only input this server parses with it comes from the MCP client that started
-it, so it gives an outsider nothing. The move to zod 4 is planned separately.
-
 ## Please do not
 
 While testing, do not access, modify, or delete data belonging to any account

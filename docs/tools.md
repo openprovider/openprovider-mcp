@@ -670,7 +670,7 @@ Needs `OPENPROVIDER_ALLOW_WRITES=true`.
 
 ### restart_domain_operation
 
-Run the last failed operation of a domain again. This can be billable.
+Run the last failed operation of a domain again. This can be billable. Runs immediately: confirm with the user first.
 
 Needs `OPENPROVIDER_ALLOW_WRITES=true`.
 
@@ -1060,7 +1060,7 @@ Needs `OPENPROVIDER_ALLOW_WRITES=true`.
 
 ### update_plesk_license
 
-Update or suspend a Plesk license. This can change the billed amount.
+Update or suspend a Plesk license. This can change the billed amount. Runs immediately: confirm with the user first.
 
 Needs `OPENPROVIDER_ALLOW_WRITES=true`.
 

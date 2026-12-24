@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
+import { createOpenproviderClient } from '../build/openprovider/client.js';
+import { redactSensitive } from '../build/observability/redact.js';
 import { startHarness } from './support/harness.mjs';
 
 const REGISTER = {
@@ -67,18 +69,28 @@ test('a write that never left this machine is not reported as possibly done', as
 test('an expired token is renewed and the registration goes through once', async () => {
   const code = 196;
   for (const status of [401, 500, 200]) {
-    h.mock.reset();
+    // Its own server, because a new token that is rejected again is not replaced for a minute.
+    const own = await startHarness();
     let accepted = 0;
-    h.mock.on('POST /domains', (_req, nth) => {
+    own.mock.on('POST /domains', (_req, nth) => {
       if (nth === 1) return { status, body: { code, desc: 'Authentication/Authorization Failed' } };
       accepted += 1;
       return undefined;
     });
-    const result = await h.call('register_domain', REGISTER);
+    const result = await own.call('register_domain', REGISTER);
     assert.equal(result.failed, false, `HTTP ${status}: ${result.text}`);
     assert.equal(accepted, 1);
-    assert.ok(h.mock.count('POST', '/auth/login') >= 1);
+    assert.equal(own.mock.count('POST', '/auth/login'), 2);
+    await own.close();
   }
+});
+
+test('a new session that is rejected as well does not start a login per call', async () => {
+  h.mock.on('GET /tags', () => ({ status: 401, body: { code: 196, desc: 'Failed' } }));
+  for (let i = 0; i < 4; i++) assert.equal((await h.call('list_tags')).failed, true);
+  assert.match((await h.call('list_tags')).text, /rejects the new session/);
+  assert.equal(h.mock.count('POST', '/auth/login'), 2);
+  assert.equal((await h.call('get_domain', { id: 1000 })).failed, false);
 });
 
 test('a short rate limit is waited out, a long one is reported at once', async () => {
@@ -183,10 +195,27 @@ test('a change to a domain by a wrong id changes nothing', async () => {
     ['reset_domain_authcode', wrong],
     ['approve_domain_transfer', { ...wrong, approve: 1 }],
     ['restart_domain_operation', wrong],
+    ['restore_domain', wrong],
   ]) {
     assert.match((await h.call(tool, args)).text, /example0\.com, not other\.com/);
   }
   assert.deepEqual([...new Set(h.mock.requests.slice(1).map((r) => r.method))], ['GET']);
+});
+
+test('a domain that can no longer be read by its id is still restored', async () => {
+  h.mock.on('GET /domains/1000', () => ({ status: 500, body: { code: 320, desc: 'Not found' } }));
+  await h.call('restore_domain', { id: 1000, domain: { name: 'example0', extension: 'com' } });
+  assert.equal(h.mock.count('POST', '/domains/1000/restore'), 1);
+});
+
+test('a restore is not sent when the check of its id gets no clear answer', async () => {
+  for (const code of [999, 4007]) {
+    h.mock.reset();
+    h.mock.on('GET /domains/1000', () => ({ status: 500, body: { code, desc: 'No answer' } }));
+    const args = { id: 1000, domain: { name: 'example0', extension: 'com' } };
+    assert.equal((await h.call('restore_domain', args)).failed, true);
+    assert.equal(h.mock.count('POST', '/domains/1000/restore'), 0);
+  }
 });
 
 test('refused credentials are tried once, not once per call', async () => {
@@ -282,4 +311,75 @@ test('cancelling a read stops its retries', async () => {
   await assert.rejects(h.call('list_tags', {}, { signal: cancel.signal }));
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(h.mock.count('GET', '/tags'), 1);
+});
+
+/** A client that keeps what it logs, signed in to the mock. */
+async function loggingClient() {
+  await h.call('list_tags'); // the first login of the mock hands out token-1
+  const lines = [];
+  const keep = (line) => lines.push(line);
+  const logger = { debug: keep, info: keep, warn: keep, error: keep };
+  return { client: createOpenproviderClient({ baseUrl: h.mock.url, logger }), lines };
+}
+
+test('the details of contacts and customers stay out of the log', async () => {
+  const { client, lines } = await loggingClient();
+  const person = {
+    username: 'jdoe',
+    email: 'jdoe@example.com',
+    role: 'tech',
+    name: { first_name: 'Jane', last_name: 'Doe' },
+    phone: { country_code: '+31', area_code: '20', subscriber_number: '5551234' },
+    address: { street: 'Mainstreet', number: '1', city: 'Town', zipcode: '1000', country: 'NL' },
+  };
+  await client.createContact('token-1', person);
+  await client.updateContact('token-1', 7, { id: 7, email: person.email });
+  await client.createCustomer('token-1', person);
+  await client.updateCustomer('token-1', { handle: 'XX000001-XX', email: person.email });
+  await client.startEmailVerification('token-1', { handle: 'XX000001-XX', email: person.email });
+  await client.restartEmailVerification('token-1', { handle: 'XX000001-XX', email: person.email });
+  assert.equal(h.mock.requests.filter((r) => r.body?.email === person.email).length, 6);
+  await client.createCsr('token-1', {
+    bits: 2048,
+    common_name: 'example.com',
+    country: 'NL',
+    email: person.email,
+    locality: 'Town',
+    organization: 'Jane Doe',
+    signature_hash_algorithm: 'sha2',
+    state: 'State',
+  });
+  assert.ok(lines.length >= 14);
+  assert.doesNotMatch(JSON.stringify(lines), /jdoe|Jane|Mainstreet|5551234/);
+});
+
+test('registry fields of an order stay out of the log', async () => {
+  const { client, lines } = await loggingClient();
+  await client.registerDomain('token-1', { ...REGISTER, additional_data: { holder: 'Jane Doe' } });
+  assert.equal(h.mock.last().body.additional_data.holder, 'Jane Doe');
+  assert.ok(lines.some((l) => l.requestBody?.additional_data === '[REDACTED]'));
+  assert.doesNotMatch(JSON.stringify(lines), /Jane/);
+});
+
+test('a search for someone is logged without the search terms', async () => {
+  const { client, lines } = await loggingClient();
+  await client.listCustomers('token-1', { email_pattern: 'jdoe@example.com' });
+  assert.equal(h.mock.last().query.get('email_pattern'), 'jdoe@example.com');
+  assert.ok(lines.some((l) => l.path === '/customers'));
+  assert.doesNotMatch(JSON.stringify(lines), /jdoe/);
+});
+
+test('an error about a search does not repeat the search terms', async () => {
+  const { client } = await loggingClient();
+  h.mock.on('GET /customers', () => ({ body: 'null' }));
+  await assert.rejects(client.listCustomers('token-1', { email_pattern: 'jdoe@example.com' }), {
+    message: 'Openprovider answered GET /customers with something other than JSON.',
+  });
+});
+
+test('mail and user passwords are redacted before logging', () => {
+  assert.deepEqual(redactSensitive({ smtp_password: 'a', user_password: 'b' }), {
+    smtp_password: '[REDACTED]',
+    user_password: '[REDACTED]',
+  });
 });
