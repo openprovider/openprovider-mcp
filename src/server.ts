@@ -205,7 +205,10 @@ export function createServer(config: ServerConfig): OpenproviderServer {
   const byName = new Map(all.map((t) => [t.name, t]));
   const inToolsets = (name: string) => config.toolsets?.includes(toolsetOf(name)) ?? true;
   const allowed = (name: string) => config.allowWrites || availableReadOnly(name);
-  const stopping = new AbortController();
+  // One signal per call. AbortSignal.any() with a signal that lives as long as the
+  // server gets slower with every call: Node keeps a list of all of them on it.
+  let stopping = false;
+  const running = new Set<AbortController>();
   const runningWrites = new Map<symbol, { name: string; done: Promise<unknown> }>();
   // The list never changes while the process runs, so it is built once, on first use.
   let listing: { tools: ReturnType<typeof describeTool>[] } | undefined;
@@ -266,9 +269,12 @@ export function createServer(config: ServerConfig): OpenproviderServer {
       return refuse('validation_failed', formatValidationError(err));
     }
     const notes: string[] = [];
-    const signal = AbortSignal.any([extra.signal, stopping.signal]);
+    const cancel = new AbortController();
+    if (extra.signal.aborted || stopping) cancel.abort();
+    extra.signal.addEventListener('abort', () => cancel.abort(), { once: true });
+    running.add(cancel);
     const stopProgress = reportProgress(req.params._meta?.progressToken, name, extra);
-    const call = callContext.run({ signal, notes }, () => tool.handler(parsed, principal));
+    const call = callContext.run({ signal: cancel.signal, notes }, () => tool.handler(parsed, principal));
     const key = Symbol(name);
     if (!availableReadOnly(name) || sendsCode) runningWrites.set(key, { name, done: call.catch(() => undefined) });
     try {
@@ -291,6 +297,7 @@ export function createServer(config: ServerConfig): OpenproviderServer {
       return failure(code, err instanceof Error ? err.message : String(err));
     } finally {
       stopProgress();
+      running.delete(cancel);
       runningWrites.delete(key);
     }
   });
@@ -300,7 +307,8 @@ export function createServer(config: ServerConfig): OpenproviderServer {
   return {
     server,
     async drain(timeoutMs) {
-      stopping.abort();
+      stopping = true;
+      for (const call of running) call.abort();
       let timer: NodeJS.Timeout | undefined;
       await Promise.race([
         Promise.all([...runningWrites.values()].map((w) => w.done)),
