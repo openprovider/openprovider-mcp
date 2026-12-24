@@ -27,6 +27,24 @@ export class OpenproviderUnavailableError extends Error {
     this.name = 'OpenproviderUnavailableError';
   }
 }
+/**
+ * Openprovider refused what was asked, for example because it does not know the
+ * domain. It also answers that as HTTP 500 with a code of its own.
+ */
+export function isRefusal(
+  err: unknown,
+): err is OpenproviderClientError | OpenproviderUnavailableError {
+  if (err instanceof OpenproviderClientError) {
+    return err.opCode === undefined || saysWhy(err.opCode);
+  }
+  return (
+    err instanceof OpenproviderUnavailableError && err.opCode !== undefined && saysWhy(err.opCode)
+  );
+}
+
+function saysWhy(opCode: number): boolean {
+  return !UNDECIDED_CODES.has(opCode) && !ACCOUNT_CODES.has(opCode);
+}
 export class OpenproviderClientError extends Error {
   constructor(
     message: string,
@@ -72,6 +90,9 @@ export interface UpstreamErrorInfo {
 
 /** "Unknown error", "database error" and "pending": a change may have been made all the same. */
 const UNDECIDED_CODES = new Set([11, 199, 299, 502, 504, 999, 1099]);
+
+/** Login, access and rate limits: the account is refused, whatever it asked for. */
+const ACCOUNT_CODES = new Set([50, 196, 4007, 10005, 10006, 10008]);
 
 /**
  * Translate an Openprovider error response into a stable MCP error `code`, an

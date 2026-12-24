@@ -18,7 +18,9 @@ export const REDACTED_PATHS = new Set<string>([
   'plaintext',
   'refresh_token',
   'secret_key',
+  'smtp_password',
   'trade_auth_key',
+  'user_password',
   'wrapped_dek',
 ]);
 
