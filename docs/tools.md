@@ -545,7 +545,7 @@ Read-only.
 
 ### register_domain
 
-Register a domain. Billable. Confirm the name, period and price with the user first: it runs immediately. Contacts default to the owner, and nameservers to Openprovider's. Only status ACT means registered: REQ, SCH and PEN need a later get_domain. The owner has to answer the verification email, or many domains are suspended after about two weeks. Check with get_dns_zone that a DNS zone exists before you add records.
+Register a domain. Billable. Confirm the name, period and price with the user first. Runs immediately. Contacts default to the owner, and nameservers to Openprovider's. Only status ACT means registered: REQ, SCH and PEN need a later get_domain. The owner has to answer the verification email, or many domains are suspended after about two weeks. Check with get_dns_zone that a DNS zone exists before you add records.
 
 Needs `OPENPROVIDER_ALLOW_WRITES=true`.
 
@@ -1247,7 +1247,7 @@ Needs `OPENPROVIDER_ALLOW_WRITES=true`.
 
 ### create_ssl_order
 
-Order an SSL certificate. Billable. Confirm product, period, price and host names with the user first: it runs immediately.
+Order an SSL certificate. Billable. Confirm product, period, price and host names with the user first. Runs immediately.
 
 Needs `OPENPROVIDER_ALLOW_WRITES=true`.
 

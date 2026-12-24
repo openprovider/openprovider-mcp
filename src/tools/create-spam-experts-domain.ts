@@ -2,6 +2,7 @@ import { CreateSpamExpertsDomainArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { CONFIRM_FIRST } from './wording.js';
 
 export function createCreateSpamExpertsDomainTool(deps: {
   client: OpenproviderClient;
@@ -9,8 +10,7 @@ export function createCreateSpamExpertsDomainTool(deps: {
 }) {
   return {
     name: 'create_spam_experts_domain',
-    description:
-      'Order SpamExperts mail filtering for a domain. Billable. Runs immediately: confirm with the user first.',
+    description: `Order SpamExperts mail filtering for a domain. Billable. ${CONFIRM_FIRST}`,
     inputSchema: CreateSpamExpertsDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateSpamExpertsDomainArgs.parse(args);

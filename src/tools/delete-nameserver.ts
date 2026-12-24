@@ -2,6 +2,7 @@ import { NameserverNameArg } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { CONFIRM_FIRST } from './wording.js';
 
 export function createDeleteNameserverTool(deps: {
   client: OpenproviderClient;
@@ -9,7 +10,7 @@ export function createDeleteNameserverTool(deps: {
 }) {
   return {
     name: 'delete_nameserver',
-    description: 'Delete a nameserver. Runs immediately: confirm with the user first.',
+    description: `Delete a nameserver. ${CONFIRM_FIRST}`,
     inputSchema: NameserverNameArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = NameserverNameArg.parse(args);

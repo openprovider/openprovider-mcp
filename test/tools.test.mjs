@@ -300,7 +300,7 @@ test('secrets and identity numbers stay out of results', async () => {
     ['list_customers', {},
       ['GET /customers', { results: [{ handle: 'X', additional_data: { id_number: 'SECRET' } }] }]],
     ['get_customer', { handle: 'X' },
-      ['GET /customers/X', { handle: 'X', additional_data: { passport_number: 'SECRET' } }]],
+      ['GET /customers/X', { handle: 'X', additional_data: { passport_number: 'SECRET', admin_sing_pass_id: 'SECRET' } }]],
   ];
   for (const [name, args, answer] of cases) {
     if (answer) h.mock.on(answer[0], () => ({ body: { code: 0, data: answer[1] } }));
@@ -309,7 +309,7 @@ test('secrets and identity numbers stay out of results', async () => {
     assert.doesNotMatch(result.text, /SECRET/, name);
   }
   const customer = await h.call('get_customer', { handle: 'X' });
-  assert.deepEqual(customer.data.hidden_identity_fields, ['passport_number']);
+  assert.deepEqual(customer.data.hidden_identity_fields, ['passport_number', 'admin_sing_pass_id']);
 });
 
 test('the account balance shows only the two amounts and never a missing one', async () => {

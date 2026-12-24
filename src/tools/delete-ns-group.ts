@@ -2,6 +2,7 @@ import { NsGroupNameArg } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { CONFIRM_FIRST } from './wording.js';
 
 export function createDeleteNsGroupTool(deps: {
   client: OpenproviderClient;
@@ -9,7 +10,7 @@ export function createDeleteNsGroupTool(deps: {
 }) {
   return {
     name: 'delete_ns_group',
-    description: 'Delete a nameserver group. Runs immediately: confirm with the user first.',
+    description: `Delete a nameserver group. ${CONFIRM_FIRST}`,
     inputSchema: NsGroupNameArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = NsGroupNameArg.parse(args);

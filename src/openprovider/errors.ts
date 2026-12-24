@@ -257,7 +257,8 @@ export function mapOpenproviderError(
       if (status === 429) {
         return {
           code: 'rate_limited',
-          message: 'Openprovider is rate limiting this account. Wait a few minutes before calling again.',
+          message:
+            'Openprovider is rate limiting this account. Wait a few minutes before calling again.',
           terminal: true,
         };
       }

@@ -2,6 +2,7 @@ import { TransferDomainArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
+import { CONFIRM_FIRST } from './wording.js';
 
 export function createTransferDomainTool(deps: {
   client: OpenproviderClient;
@@ -9,8 +10,7 @@ export function createTransferDomainTool(deps: {
 }) {
   return {
     name: 'transfer_domain',
-    description:
-      'Transfer a domain to this account. Billable. Confirm the nameservers with the user: pass name_servers, ns_group or import_nameservers_from_registry, or a live site can go down. Contacts default to the owner. Only status ACT means it is complete. Runs immediately: confirm with the user first.',
+    description: `Transfer a domain to this account. Billable. Confirm the nameservers with the user: pass name_servers, ns_group or import_nameservers_from_registry, or a live site can go down. Contacts default to the owner. Only status ACT means it is complete. ${CONFIRM_FIRST}`,
     inputSchema: TransferDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = TransferDomainArgs.parse(args);
