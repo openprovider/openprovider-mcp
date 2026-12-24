@@ -833,16 +833,16 @@ export function createOpenproviderClient(
       const parsed = ApproveTransferArgs.parse(args);
       await assertDomainId(token, parsed.id, parsed.domain);
       const body = await request('POST', `/domains/${parsed.id}/transfer/approve`, token, parsed);
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     async sendFoa1DomainTransfer(token, id) {
       const body = await request('POST', `/domains/${id}/transfer/send-foa1`, token, { id });
-      return unwrap(body);
+      return stripDomainSecrets(unwrap(body));
     },
     async deleteDomain(token, args) {
       const { id, domain } = DeleteDomainArgs.parse(args);
       await assertDomainId(token, id, domain);
-      return unwrap(await request('DELETE', `/domains/${id}`, token));
+      return stripDomainSecrets(unwrap(await request('DELETE', `/domains/${id}`, token)));
     },
     async restartDomainOperation(token, args) {
       const parsed = RestartDomainOperationArgs.parse(args);
@@ -1327,7 +1327,7 @@ export function createOpenproviderClient(
     async deleteSpamExpertsDomain(token, args) {
       const { domain_name, bundle } = SpamExpertsDomainArg.parse(args);
       const path = `/spam-expert/domains/${pathSegment(domain_name)}${toQuery({ bundle })}`;
-      return unwrap(await request('DELETE', path, token));
+      return omitKeys(unwrap(await request('DELETE', path, token)), SPAM_FILTER_PASSWORDS);
     },
     // License methods
     async listLicensePrices(token, args) {
