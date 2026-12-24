@@ -32,13 +32,17 @@ test('a registration with an unknown outcome is sent once and reported as unknow
 });
 
 test('an HTML error page stays out of the message', async () => {
-  h.mock.on('GET /tags', () => ({ status: 502, body: 'Bad Gateway<br><html></html>' }));
-  assert.equal(
-    (await h.call('list_tags')).text,
-    'Error (upstream_error): Openprovider is not reachable right now (HTTP 502).',
-  );
-  h.mock.on('GET /tags', () => ({ status: 502, body: 'no field <domain>, received<expected' }));
-  assert.match((await h.call('list_tags')).text, /no field <domain>, received<expected/);
+  let body;
+  h.mock.on('GET /tags', () => ({ status: 502, body }));
+  for (body of ['<!DOCTYPE html><title>502', 'Bad Gateway<br><p>Try later.</p>', '<h2>Bad Gateway</h2>']) {
+    assert.equal(
+      (await h.call('list_tags')).text,
+      'Error (upstream_error): Openprovider is not reachable right now (HTTP 502).',
+    );
+  }
+  for (body of ['no field <domain>, received<expected', 'Unexpected literal <p> in field']) {
+    assert.ok((await h.call('list_tags')).text.includes(body));
+  }
 });
 
 // Openprovider needs over a minute to list every extension at once.
