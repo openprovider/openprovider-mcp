@@ -20,21 +20,17 @@ contacts, email and licences in natural language.
 | Transfers & auth codes | `get_domain_authcode`, `reset_domain_authcode`, `approve_domain_transfer`, `send_foa1_domain_transfer` |
 | DNS | `list_dns_zones`, `create_dns_zone`, `update_dns_zone`, `list_dns_zone_records`, DNS templates, nameservers, NS groups |
 | SSL | `list_ssl_products`, `create_ssl_order`, `renew_ssl_order`, `reissue_ssl_order`, `create_csr`, `decode_csr`, approver emails |
-| Contacts & customers | `list_contacts`, `create_contact`, `update_contact`, `list_customers`, `create_customer` |
-| Email | Email templates, email verification, SpamExperts domains |
+| Contacts & customers | `list_contacts`, `create_contact`, `update_contact`, `list_customers`, `create_customer`, tags, email verification |
+| Email | Email templates, SpamExperts domains |
 | DMARC | `list_dmarc_subscriptions`, `create_dmarc`, `get_dmarc`, `retry_dmarc` |
-| Licences | Plesk licences, licence prices and items |
+| Licences | Plesk licences, purchased licences and the SKUs you can order |
 | Pricing & TLDs | `get_domain_price`, `list_tlds`, `get_tld` |
 
-A full reference with input schemas is in [docs/tools.md](docs/tools.md).
+Every tool and its input is described in [docs/tools.md](docs/tools.md).
 
 ## Quick start
 
-Requires **Node.js 20+** and an Openprovider account with API access enabled.
-
-```bash
-npx openprovider-mcp
-```
+Requires **Node.js 22+** and an Openprovider account with API access enabled.
 
 ### Claude Desktop / Claude Code
 
@@ -58,10 +54,14 @@ Add to your MCP client configuration:
 For Claude Code:
 
 ```bash
-claude mcp add openprovider npx -y openprovider-mcp \
+claude mcp add openprovider \
   -e OPENPROVIDER_USERNAME=your-username \
-  -e OPENPROVIDER_PASSWORD=your-password
+  -e OPENPROVIDER_PASSWORD=your-password \
+  -- npx -y openprovider-mcp
 ```
+
+The server starts **read-only**. To let it register, renew, change or delete
+things, add `OPENPROVIDER_ALLOW_WRITES=true` to the same `env` block.
 
 ### From source
 
@@ -69,8 +69,13 @@ claude mcp add openprovider npx -y openprovider-mcp \
 git clone https://github.com/openprovider/openprovider-mcp.git
 cd openprovider-mcp
 npm install
-npm run build
 OPENPROVIDER_USERNAME=... OPENPROVIDER_PASSWORD=... npm start
+```
+
+In PowerShell, set the variables first:
+
+```powershell
+$env:OPENPROVIDER_USERNAME = "..."; $env:OPENPROVIDER_PASSWORD = "..."; npm start
 ```
 
 ## Configuration
@@ -79,7 +84,9 @@ OPENPROVIDER_USERNAME=... OPENPROVIDER_PASSWORD=... npm start
 |---|---|---|
 | `OPENPROVIDER_USERNAME` | yes | Openprovider account username |
 | `OPENPROVIDER_PASSWORD` | yes | That account's password |
-| `OPENPROVIDER_BASE_URL` | no | Override the API base URL (defaults to the production API) |
+| `OPENPROVIDER_ALLOW_WRITES` | no | `true` offers the tools that change the account. Anything else keeps the server read-only |
+| `OPENPROVIDER_TOOLSETS` | no | Offer only some groups, such as `domains,dns`. Groups: `domains`, `dns`, `ssl`, `customers`, `email`, `licenses` |
+| `OPENPROVIDER_BASE_URL` | no | Another API address, https only. The Openprovider test environment is `https://api.sandbox.openprovider.nl/v1`. `OPENPROVIDER_API_URL` works too |
 
 Credentials are read from the environment, used only to obtain an API token from
 Openprovider, and are never written to disk or logged.
@@ -99,15 +106,27 @@ endpoint. This repository is the standalone, self-hosted server.
 
 ## Safety
 
-Many tools perform **real, billable and often irreversible** operations —
-registering, renewing, transferring and deleting domains, and ordering
-certificates and licences. This standalone build executes them directly with no
-approval step. Point it at an account you intend to change, and prefer a test
-account while you are exploring.
+With `OPENPROVIDER_ALLOW_WRITES=true` many tools place **real, billable and often
+irreversible** orders. This server has no approval step of its own: a tool runs
+as soon as your MCP client calls it. Keep the client's own confirmation prompts
+on, and use a test account while you are exploring.
+
+- A change that was interrupted is never repeated by the server. It answers
+  `outcome_unknown` and says what to check.
+- `renew_domain` and `delete_domain` refuse an id that belongs to another domain
+  than the one named in the call.
+- Transfer codes, spam filter passwords and identity numbers are left out of
+  lists and customer details.
+
+## Try it without an account
+
+`npm run demo` registers, configures and renews a domain against a simulated
+Openprovider. With your credentials in the environment, `npm run demo -- --live`
+runs a read-only check of your real account.
 
 ## Documentation
 
-- [Tool reference](docs/tools.md) — every tool and its input schema
+- [Tool reference](docs/tools.md): every tool and its input
 - [Hosted endpoint setup guide](docs/MCP-SERVER.md) — for `mcp.openprovider.com`, not this standalone server
 - [Troubleshooting](docs/troubleshooting.md)
 - [Examples](examples/)

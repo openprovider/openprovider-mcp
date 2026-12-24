@@ -9,7 +9,8 @@ export function createCreateCsrTool(deps: {
 }) {
   return {
     name: 'create_csr',
-    description: 'Generate a CSR.',
+    description:
+      'Generate a CSR together with its private key. The result contains the private key: tell the user to store it safely, and never repeat it elsewhere. A CSR made on the web server itself is safer.',
     inputSchema: CreateCsrArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateCsrArgs.parse(args);

@@ -9,12 +9,19 @@ export function createTradeDomainTool(deps: {
 }) {
   return {
     name: 'trade_domain',
-    description: 'Trade (change owner of) a domain (billable; requires approval).',
+    description:
+      'Change the owner of a domain, for extensions that require a trade. Billable. gTLDs such as .com answer code 321: use update_domain with a new owner_handle for those. .nl goes through the registry. Contacts default to the owner. Give period if the registry asks for it. Runs immediately: confirm with the user first.',
     inputSchema: TradeDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = TradeDomainArgs.parse(args);
       const token = await deps.tokenManager.getToken(principal.tenantId);
-      return deps.client.tradeDomain(token, parsed);
+      // Several ccTLD registries reject the request without the full set of handles.
+      return deps.client.tradeDomain(token, {
+        ...parsed,
+        admin_handle: parsed.admin_handle ?? parsed.owner_handle,
+        tech_handle: parsed.tech_handle ?? parsed.owner_handle,
+        billing_handle: parsed.billing_handle ?? parsed.owner_handle,
+      });
     },
   };
 }

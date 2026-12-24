@@ -9,7 +9,7 @@ export function createUpdateContactTool(deps: {
 }) {
   return {
     name: 'update_contact',
-    description: 'Update an existing contact by id.',
+    description: 'Update a contact (a user of this reseller account).',
     inputSchema: UpdateContactArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdateContactArgs.parse(args);

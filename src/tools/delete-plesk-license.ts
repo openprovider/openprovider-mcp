@@ -9,7 +9,7 @@ export function createDeletePleskLicenseTool(deps: {
 }) {
   return {
     name: 'delete_plesk_license',
-    description: 'Delete a Plesk license (requires approval).',
+    description: 'Delete a Plesk license. Runs immediately: confirm with the user first.',
     inputSchema: PleskKeyIdArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = PleskKeyIdArg.parse(args);

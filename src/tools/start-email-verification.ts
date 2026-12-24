@@ -9,7 +9,7 @@ export function createStartEmailVerificationTool(deps: {
 }) {
   return {
     name: 'start_email_verification',
-    description: 'Start an email verification flow for a customer.',
+    description: 'Start the owner email verification of a customer.',
     inputSchema: StartEmailVerificationArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = StartEmailVerificationArgs.parse(args);

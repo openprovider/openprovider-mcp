@@ -1,4 +1,4 @@
-import { NoArgs } from '../openprovider/types.js';
+import { ListDmarcArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
@@ -9,12 +9,13 @@ export function createListDmarcSubscriptionsTool(deps: {
 }) {
   return {
     name: 'list_dmarc_subscriptions',
-    description: 'List EasyDmarc subscriptions.',
-    inputSchema: NoArgs,
+    description:
+      'List EasyDMARC subscriptions. Page with limit and offset when total is higher than the number of results.',
+    inputSchema: ListDmarcArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
-      NoArgs.parse(args);
+      const parsed = ListDmarcArgs.parse(args);
       const token = await deps.tokenManager.getToken(principal.tenantId);
-      return deps.client.listDmarcSubscriptions(token);
+      return deps.client.listDmarcSubscriptions(token, parsed);
     },
   };
 }

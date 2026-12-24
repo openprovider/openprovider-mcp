@@ -9,7 +9,7 @@ export function createResetDomainAuthcodeTool(deps: {
 }) {
   return {
     name: 'reset_domain_authcode',
-    description: "Reset/regenerate a domain's EPP auth code.",
+    description: 'Replace the transfer code of a domain. The old code stops working.',
     inputSchema: ResetAuthcodeArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = ResetAuthcodeArgs.parse(args);

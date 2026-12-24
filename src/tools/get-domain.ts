@@ -9,12 +9,13 @@ export function createGetDomainTool(deps: {
 }) {
   return {
     name: 'get_domain',
-    description: 'Get details for one domain by Openprovider domain id.',
+    description:
+      'Get one domain by id (find the id with list_domains full_name). renewal_date is the deadline for renewing, not expiration_date. For a domain on hold, ask for the verification email and registry statuses.',
     inputSchema: GetDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = GetDomainArgs.parse(args);
       const token = await deps.tokenManager.getToken(principal.tenantId);
-      return deps.client.getDomain(token, parsed.id);
+      return deps.client.getDomain(token, parsed);
     },
   };
 }

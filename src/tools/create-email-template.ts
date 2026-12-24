@@ -9,7 +9,7 @@ export function createCreateEmailTemplateTool(deps: {
 }) {
   return {
     name: 'create_email_template',
-    description: 'Create an email template.',
+    description: "Create your own version of one of Openprovider's standard emails.",
     inputSchema: CreateEmailTemplateArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateEmailTemplateArgs.parse(args);

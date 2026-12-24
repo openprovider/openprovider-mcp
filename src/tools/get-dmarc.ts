@@ -9,7 +9,7 @@ export function createGetDmarcTool(deps: {
 }) {
   return {
     name: 'get_dmarc',
-    description: 'Get the EasyDmarc subscription for a domain.',
+    description: 'Get the EasyDMARC subscription of a domain.',
     inputSchema: GetDmarcArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = GetDmarcArgs.parse(args);

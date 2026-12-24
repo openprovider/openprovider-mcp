@@ -9,7 +9,8 @@ export function createCreateDnsZoneTool(deps: {
 }) {
   return {
     name: 'create_dns_zone',
-    description: 'Create a DNS zone.',
+    description:
+      'Create a DNS zone. Leave provider out for standard DNS: provider "sectigo" orders paid Premium DNS, so confirm that with the user first.',
     inputSchema: CreateDnsZoneArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateDnsZoneArgs.parse(args);

@@ -9,7 +9,8 @@ export function createReissueSslOrderTool(deps: {
 }) {
   return {
     name: 'reissue_ssl_order',
-    description: 'Reissue an SSL order (billable; requires approval).',
+    description:
+      'Reissue an SSL certificate with a new CSR. The current certificate may stop working. Runs immediately: confirm with the user first.',
     inputSchema: ReissueSslOrderArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = ReissueSslOrderArgs.parse(args);

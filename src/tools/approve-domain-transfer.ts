@@ -9,7 +9,8 @@ export function createApproveDomainTransferTool(deps: {
 }) {
   return {
     name: 'approve_domain_transfer',
-    description: 'Approve an inbound/outbound domain transfer.',
+    description:
+      'Approve or reject a pending transfer of a domain away from this account. Approving moves the domain out. Runs immediately: confirm with the user first.',
     inputSchema: ApproveTransferArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = ApproveTransferArgs.parse(args);

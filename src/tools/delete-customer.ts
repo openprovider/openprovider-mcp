@@ -9,7 +9,7 @@ export function createDeleteCustomerTool(deps: {
 }) {
   return {
     name: 'delete_customer',
-    description: 'Delete a customer (requires approval).',
+    description: 'Delete a customer. Runs immediately: confirm with the user first.',
     inputSchema: CustomerHandleArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CustomerHandleArg.parse(args);

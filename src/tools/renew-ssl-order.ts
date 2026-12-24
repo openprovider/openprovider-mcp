@@ -9,7 +9,8 @@ export function createRenewSslOrderTool(deps: {
 }) {
   return {
     name: 'renew_ssl_order',
-    description: 'Renew an SSL order (billable; requires approval).',
+    description:
+      'Renew an SSL order. Billable. Runs immediately: confirm with the user first.',
     inputSchema: RenewSslOrderArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = RenewSslOrderArgs.parse(args);

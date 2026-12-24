@@ -9,7 +9,7 @@ export function createGetSslProductTool(deps: {
 }) {
   return {
     name: 'get_ssl_product',
-    description: 'Get SSL product details by id.',
+    description: 'Get one SSL product by id.',
     inputSchema: SslProductIdArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = SslProductIdArg.parse(args);

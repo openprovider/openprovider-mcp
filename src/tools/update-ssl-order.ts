@@ -9,7 +9,8 @@ export function createUpdateSslOrderTool(deps: {
 }) {
   return {
     name: 'update_ssl_order',
-    description: 'Update an SSL order.',
+    description:
+      'Update a pending SSL order. Product, period and number of host names cannot change: use renew_ssl_order for a new term.',
     inputSchema: UpdateSslOrderArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdateSslOrderArgs.parse(args);

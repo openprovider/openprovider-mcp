@@ -9,7 +9,8 @@ export function createDmarcSsoLoginTool(deps: {
 }) {
   return {
     name: 'dmarc_sso_login',
-    description: 'Get the EasyDmarc SSO login URL.',
+    description:
+      'Create a login link for the EasyDMARC dashboard. The link is a credential: share it only with the person who needs it.',
     inputSchema: DmarcSsoLoginArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = DmarcSsoLoginArgs.parse(args);

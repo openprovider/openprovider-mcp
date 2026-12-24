@@ -9,7 +9,8 @@ export function createSpamExpertsLoginUrlTool(deps: {
 }) {
   return {
     name: 'spam_experts_login_url',
-    description: 'Generate a SpamExperts dashboard login URL.',
+    description:
+      'Create a login link for the SpamExperts dashboard. The link is a credential: share it only with the person who needs it.',
     inputSchema: SpamExpertsLoginUrlArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = SpamExpertsLoginUrlArgs.parse(args);

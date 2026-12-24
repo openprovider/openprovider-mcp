@@ -1,4 +1,4 @@
-import { NoArgs } from '../openprovider/types.js';
+import { ListPleskLicensesArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
@@ -9,12 +9,12 @@ export function createListPleskLicensesTool(deps: {
 }) {
   return {
     name: 'list_plesk_licenses',
-    description: 'List provisioned Plesk licenses.',
-    inputSchema: NoArgs,
+    description: 'List Plesk licenses. get_plesk_license returns the activation code.',
+    inputSchema: ListPleskLicensesArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
-      NoArgs.parse(args);
+      const parsed = ListPleskLicensesArgs.parse(args);
       const token = await deps.tokenManager.getToken(principal.tenantId);
-      return deps.client.listPleskLicenses(token);
+      return deps.client.listPleskLicenses(token, parsed);
     },
   };
 }

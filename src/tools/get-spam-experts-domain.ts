@@ -9,12 +9,13 @@ export function createGetSpamExpertsDomainTool(deps: {
 }) {
   return {
     name: 'get_spam_experts_domain',
-    description: 'Get a SpamExperts domain configuration.',
+    description:
+      'Get the SpamExperts settings of a domain, with its mail destinations and aliases. Passwords are left out: use spam_experts_login_url for access.',
     inputSchema: SpamExpertsDomainArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = SpamExpertsDomainArg.parse(args);
       const token = await deps.tokenManager.getToken(principal.tenantId);
-      return deps.client.getSpamExpertsDomain(token, parsed.domain_name);
+      return deps.client.getSpamExpertsDomain(token, parsed);
     },
   };
 }

@@ -9,7 +9,7 @@ export function createResendSslApproverEmailTool(deps: {
 }) {
   return {
     name: 'resend_ssl_approver_email',
-    description: 'Resend the approver email for an SSL order.',
+    description: 'Send the approval email of an SSL order again.',
     inputSchema: ResendSslApproverEmailArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = ResendSslApproverEmailArgs.parse(args);

@@ -1,4 +1,4 @@
-import { ZoneNameArg } from '../openprovider/types.js';
+import { DeleteDnsZoneArgs } from '../openprovider/types.js';
 import type { OpenproviderClient } from '../openprovider/client.js';
 import type { OpenproviderTokenManager } from '../openprovider/token-manager.js';
 import type { Principal } from '../auth/principal.js';
@@ -9,12 +9,13 @@ export function createDeleteDnsZoneTool(deps: {
 }) {
   return {
     name: 'delete_dns_zone',
-    description: 'Delete a DNS zone (destructive; requires approval).',
-    inputSchema: ZoneNameArg,
+    description:
+      'Delete a DNS zone and all its records. The domain stops resolving if it uses this zone. Runs immediately: confirm with the user first.',
+    inputSchema: DeleteDnsZoneArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
-      const parsed = ZoneNameArg.parse(args);
+      const parsed = DeleteDnsZoneArgs.parse(args);
       const token = await deps.tokenManager.getToken(principal.tenantId);
-      return deps.client.deleteDnsZone(token, parsed.name);
+      return deps.client.deleteDnsZone(token, parsed);
     },
   };
 }

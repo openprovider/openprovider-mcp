@@ -9,7 +9,8 @@ export function createCreateSslOtpTokenTool(deps: {
 }) {
   return {
     name: 'create_ssl_otp_token',
-    description: 'Create an OTP token for an SSL order.',
+    description:
+      'Create a one-time link to the page of one SSL order, valid until expire_at. Anyone with the link can use it, so share it only with the certificate owner.',
     inputSchema: CreateSslOtpTokenArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateSslOtpTokenArgs.parse(args);

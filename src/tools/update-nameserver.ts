@@ -9,7 +9,7 @@ export function createUpdateNameserverTool(deps: {
 }) {
   return {
     name: 'update_nameserver',
-    description: "Update a nameserver's IPs.",
+    description: 'Change the IP addresses of a nameserver.',
     inputSchema: UpdateNameserverArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdateNameserverArgs.parse(args);

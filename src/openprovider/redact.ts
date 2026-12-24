@@ -32,7 +32,33 @@ const SAFE_CONTACT_FIELDS = new Set([
   'gender',
   'additional_data',
   'extension_additional_data',
+  // Status, not credentials: these tell a login user or a deleted customer apart.
+  'is_active',
+  'api_access_enabled',
+  'last_login_at',
+  'email_verification_status',
+  'is_deleted',
+  'deleted_at',
 ]);
+
+/** Identity and registry secrets inside the two additional_data objects. */
+const IDENTITY_FIELD =
+  /^(passport_|social_security_number$|birth_|tax_payer_number$|id_number$|customer_uin$|ens_key$|ens_auth_id$)/;
+
+/**
+ * Leaves identity numbers out and names what was left out. The values are not
+ * masked, because a masked value could be written back by update_customer.
+ */
+function withoutIdentity(value: unknown, removed: string[]): unknown {
+  if (Array.isArray(value)) return value.map((v) => withoutIdentity(v, removed));
+  if (!isPlainObject(value)) return value;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (!IDENTITY_FIELD.test(k)) out[k] = withoutIdentity(v, removed);
+    else if (v !== null && v !== undefined && v !== '') removed.push(k);
+  }
+  return out;
+}
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -45,6 +71,11 @@ function redactOne(c: unknown): unknown {
   for (const k of Object.keys(c)) {
     if (SAFE_CONTACT_FIELDS.has(k)) out[k] = c[k];
   }
+  const removed: string[] = [];
+  for (const k of ['additional_data', 'extension_additional_data']) {
+    if (k in out) out[k] = withoutIdentity(out[k], removed);
+  }
+  if (removed.length > 0) out.hidden_identity_fields = [...new Set(removed)];
   return out;
 }
 

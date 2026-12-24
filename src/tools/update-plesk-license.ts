@@ -9,7 +9,7 @@ export function createUpdatePleskLicenseTool(deps: {
 }) {
   return {
     name: 'update_plesk_license',
-    description: 'Update a Plesk license.',
+    description: 'Update or suspend a Plesk license. This can change the billed amount.',
     inputSchema: UpdatePleskLicenseArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = UpdatePleskLicenseArgs.parse(args);

@@ -9,7 +9,8 @@ export function createGetDomainPriceTool(deps: {
 }) {
   return {
     name: 'get_domain_price',
-    description: 'Get the registration/renew/transfer/restore price for a domain.',
+    description:
+      'Get the price of registering, renewing, transferring, restoring, trading or updating a domain.',
     inputSchema: GetDomainPriceArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = GetDomainPriceArgs.parse(args);

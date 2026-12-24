@@ -83,13 +83,15 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   create_dns_zone: {
     title: 'Create DNS zone',
     readOnlyHint: false,
-    destructiveHint: false,
+    // Provider "sectigo" is a paid order.
+    destructiveHint: true,
     openWorldHint: true,
   },
   create_domain_token: {
     title: 'Create domain DNS token',
     readOnlyHint: false,
-    destructiveHint: false,
+    // The link gives whoever has it the right to edit the zone.
+    destructiveHint: true,
     openWorldHint: true,
   },
   create_email_template: {
@@ -239,7 +241,9 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   get_domain: { title: 'Get domain', readOnlyHint: true, openWorldHint: true },
   get_domain_authcode: {
     title: 'Get domain transfer code',
-    readOnlyHint: true,
+    // Hands out the code that moves a domain away, so it is not for unprompted use.
+    readOnlyHint: false,
+    destructiveHint: false,
     openWorldHint: true,
   },
   get_domain_price: { title: 'Get domain price', readOnlyHint: true, openWorldHint: true },
@@ -282,7 +286,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
     openWorldHint: true,
   },
   list_license_items: { title: 'List license items', readOnlyHint: true, openWorldHint: true },
-  list_license_prices: { title: 'List license prices', readOnlyHint: true, openWorldHint: true },
+  list_license_prices: { title: 'List purchased licenses', readOnlyHint: true, openWorldHint: true },
   list_nameservers: { title: 'List nameservers', readOnlyHint: true, openWorldHint: true },
   list_ns_groups: { title: 'List NS groups', readOnlyHint: true, openWorldHint: true },
   list_plesk_licenses: { title: 'List Plesk licenses', readOnlyHint: true, openWorldHint: true },
@@ -353,7 +357,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   retry_dmarc: {
     title: 'Retry DMARC order',
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     openWorldHint: true,
   },
   send_foa1_domain_transfer: {

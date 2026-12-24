@@ -9,7 +9,8 @@ export function createRestoreDomainTool(deps: {
 }) {
   return {
     name: 'restore_domain',
-    description: 'Restore a domain from redemption (billable; requires approval).',
+    description:
+      'Restore a deleted domain. Billable, often far more than a renewal: check get_domain_price with operation restore. Runs immediately: confirm with the user first.',
     inputSchema: RestoreDomainArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = RestoreDomainArgs.parse(args);

@@ -9,7 +9,7 @@ export function createGetPleskKeyTool(deps: {
 }) {
   return {
     name: 'get_plesk_key',
-    description: 'Get the Plesk activation key for a license.',
+    description: 'Get the Plesk activation key of a license.',
     inputSchema: PleskKeyIdArg,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = PleskKeyIdArg.parse(args);

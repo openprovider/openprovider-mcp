@@ -275,9 +275,9 @@ Ask your assistant things like:
 
 Whether a tool waits for approval depends on its **policy mode** for your
 tenant: `allow` runs immediately, `confirm` waits for approval, and `deny`
-blocks the call. Owners change modes on the dashboard **Policy** page. The
-default mode of every tool is listed in the
-[tool reference](tools.md).
+blocks the call. Owners change modes on the dashboard **Policy** page, which
+also lists the current mode of every tool. The [tool reference](tools.md) in
+this repository describes the standalone server, which has no approval step.
 
 Out of the box, these tools are in `confirm` mode:
 
@@ -345,7 +345,7 @@ concurrent approvals cannot overshoot it.
 | `check_domain` batch size | 15 domains per call (Openprovider rejects more) |
 | Confirmation TTL | 5 minutes |
 | Default spend cap | €0 (raise it before billable operations) |
-| Request timeout to Openprovider | 30 s with automatic retry on 5xx/429 |
+| Request timeout to Openprovider | 60 s, or 110 s for registrations, renewals and transfers. Set your client's tool timeout higher |
 
 ## Troubleshooting
 

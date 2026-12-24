@@ -10,7 +10,8 @@ export function createListContactsTool(deps: {
 }) {
   return {
     name: 'list_contacts',
-    description: "List contacts in the tenant's Openprovider account.",
+    description:
+      'List contacts: the users of this reseller account. For domain owners use list_customers.',
     inputSchema: ListContactsArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = ListContactsArgs.parse(args);

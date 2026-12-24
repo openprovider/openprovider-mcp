@@ -9,7 +9,8 @@ export function createListDomainsTool(deps: {
 }) {
   return {
     name: 'list_domains',
-    description: "List domains in the tenant's Openprovider account.",
+    description:
+      'List or search domains. full_name finds the id of one domain. order_by renewal_date asc shows what is due first: renewal_date is the deadline for renewing, not expiration_date.',
     inputSchema: ListDomainsArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = ListDomainsArgs.parse(args);

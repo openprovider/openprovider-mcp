@@ -9,7 +9,7 @@ export function createRestartEmailVerificationTool(deps: {
 }) {
   return {
     name: 'restart_email_verification',
-    description: 'Restart an email verification flow.',
+    description: 'Send the owner verification email again.',
     inputSchema: RestartEmailVerificationArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = RestartEmailVerificationArgs.parse(args);

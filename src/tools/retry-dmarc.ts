@@ -9,7 +9,8 @@ export function createRetryDmarcTool(deps: {
 }) {
   return {
     name: 'retry_dmarc',
-    description: 'Retry an EasyDmarc subscription.',
+    description:
+      'Retry a failed EasyDMARC order. This can bill the original order. Runs immediately: confirm with the user first.',
     inputSchema: RetryDmarcArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = RetryDmarcArgs.parse(args);

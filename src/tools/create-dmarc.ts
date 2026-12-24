@@ -9,7 +9,8 @@ export function createCreateDmarcTool(deps: {
 }) {
   return {
     name: 'create_dmarc',
-    description: 'Create an EasyDmarc subscription for a domain.',
+    description:
+      'Order an EasyDMARC subscription for a domain. Billable. Runs immediately: confirm with the user first. The result holds a CNAME (record_host, record_value) that must exist in the DNS of the domain. Check progress with get_dmarc.',
     inputSchema: CreateDmarcArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateDmarcArgs.parse(args);

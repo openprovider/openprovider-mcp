@@ -9,7 +9,8 @@ export function createCreateCustomerTool(deps: {
 }) {
   return {
     name: 'create_customer',
-    description: 'Create a customer (contact).',
+    description:
+      'Create a customer. Its handle is what register_domain and the other domain tools take as owner_handle.',
     inputSchema: CreateCustomerArgs,
     handler: async (args: unknown, principal: Principal): Promise<unknown> => {
       const parsed = CreateCustomerArgs.parse(args);
